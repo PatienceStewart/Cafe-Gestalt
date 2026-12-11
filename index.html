@@ -334,75 +334,144 @@ function hoursUntil(isoDate) {
 }
 
 const CAFE_ADDRESS = 'Kraatarinraitti 6 B12, Tampere';
+const EMAIL_IMG_BASE = 'https://cafegestalt.com/email/';
+const EMAIL_FONT_BODY = "Bitter, Georgia, 'Times New Roman', serif";
+const EMAIL_FONT_DISPLAY = "'Abril Fatface', 'Times New Roman', serif";
+
 function emailAddressBlock() {
-  return `<div style="background:#E4D9C0;color:#0F2E20;border-radius:4px;padding:12px 16px;margin:14px 0;font-family:monospace;font-size:.92rem;">${CAFE_ADDRESS}</div>`;
-}
-function emailShell(heading, subtitle, bodyHtml) {
   return `
-  <div style="font-family:Georgia,serif;max-width:520px;margin:0 auto;color:#0F2E20;">
-    <h2 style="font-size:1.4rem;margin-bottom:4px;">${heading}</h2>
-    <p style="opacity:.7;margin-top:0;">${subtitle}</p>
-    ${bodyHtml}
-  </div>`;
+    <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" bgcolor="#670d0f" class="eg-brick" style="background-color:#670d0f;border-radius:24px;margin:28px 0;">
+      <tr><td align="center" style="padding:24px 20px;">
+        <h2 class="eg-white eg-h2" style="margin:0;color:#ffffff;font-family:${EMAIL_FONT_DISPLAY};font-size:32px;font-weight:400;line-height:1.2;text-align:center;">Come find us</h2>
+        <p class="eg-white" style="margin:20px 0 0;color:#ffffff;font-family:${EMAIL_FONT_BODY};font-size:16px;line-height:1.5;text-align:center;">${CAFE_ADDRESS}</p>
+      </td></tr>
+    </table>`;
 }
-function eventDateLine(eventDate, eventLabel) {
-  return `${eventDate}${eventLabel ? ' — ' + eventLabel : ''}`;
+
+function emailSmallPrint(text) {
+  return `<p class="eg-muted" style="font-size:14px;color:#55574c;">${text}</p>`;
 }
+
 function emailButtonHtml(url, label, outline) {
-  const style = outline
-    ? 'background:none;border:1px solid #1A553D;color:#1A553D;padding:9px 17px;border-radius:4px;text-decoration:none;font-family:monospace;'
-    : 'background:#1A553D;color:#F0EAD8;padding:10px 18px;border-radius:4px;text-decoration:none;font-family:monospace;';
-  return `<p><a href="${url}" style="${style}">${label}</a></p>`;
+  const href = escapeHtml(url);
+  const width = label.length * 13 + 80;
+  const vml = outline
+    ? `<v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${href}" style="height:76px;width:${width}px;v-text-anchor:middle;" arcsize="50%" filled="f" strokecolor="#0f2e20" strokeweight="2px"><w:anchorlock/><center style="color:#0f2e20;font-family:'Times New Roman', serif;font-size:24px;">${label}</center></v:roundrect>`
+    : `<v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${href}" style="height:76px;width:${width}px;v-text-anchor:middle;" arcsize="50%" fillcolor="#01332d" stroke="f"><w:anchorlock/><center style="color:#ffffff;font-family:'Times New Roman', serif;font-size:24px;">${label}</center></v:roundrect>`;
+  const linkStyle = outline
+    ? `display:inline-block;background-color:transparent;color:#0f2e20;border:2px solid #0f2e20;border-bottom-width:6px;border-radius:60px;padding:18px 36px 14px;font-family:${EMAIL_FONT_DISPLAY};font-size:24px;line-height:36px;text-decoration:none;`
+    : `display:inline-block;background-color:#01332d;color:#ffffff;border-radius:60px;padding:20px 38px;font-family:${EMAIL_FONT_DISPLAY};font-size:24px;line-height:36px;text-decoration:none;`;
+  const textClass = outline ? 'eg-ink eg-btn-text' : 'eg-white eg-btn-text';
+  return `
+    <table role="presentation" border="0" cellpadding="0" cellspacing="0" align="center" style="margin:24px auto;">
+      <tr><td align="center">
+        <!--[if mso]>${vml}<![endif]-->
+        <!--[if !mso]><!--><a href="${href}" target="_blank" class="${outline ? '' : 'eg-btn'}" style="${linkStyle}"><span class="${textClass}" style="color:${outline ? '#0f2e20' : '#ffffff'};">${label}</span></a><!--<![endif]-->
+      </td></tr>
+    </table>`;
+}
+
+function emailShell(heading, subtitle, bodyHtml) {
+  return `<!DOCTYPE html>
+<html lang="en" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light only">
+<meta name="supported-color-schemes" content="light only">
+<!--[if mso]><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch><o:AllowPNG/></o:OfficeDocumentSettings></xml><![endif]-->
+<!--[if !mso]><!--><link href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Bitter:wght@400;700&display=swap" rel="stylesheet" type="text/css"><!--<![endif]-->
+<style>
+  :root { color-scheme: light only; supported-color-schemes: light only; }
+  body { margin:0; padding:0; }
+  a[x-apple-data-detectors] { color:inherit !important; text-decoration:inherit !important; }
+  [data-ogsb] .eg-bg { background-color:#f8f9f4 !important; }
+  [data-ogsb] .eg-brick { background-color:#670d0f !important; }
+  [data-ogsb] .eg-btn { background-color:#01332d !important; }
+  [data-ogsc] .eg-ink { color:#0f2e20 !important; }
+  [data-ogsc] .eg-text { color:#1b1b13 !important; }
+  [data-ogsc] .eg-muted { color:#55574c !important; }
+  [data-ogsc] .eg-white { color:#ffffff !important; }
+  @media (max-width:560px) {
+    .eg-wrap { width:100% !important; }
+    .eg-pad { padding-left:16px !important; padding-right:16px !important; }
+    .eg-h1 { font-size:40px !important; }
+    .eg-h2 { font-size:24px !important; }
+    .eg-btn-text { font-family:Georgia, 'Times New Roman', serif !important; font-size:18px !important; line-height:27px !important; }
+  }
+</style>
+</head>
+<body class="eg-bg" style="margin:0;padding:0;background-color:#f8f9f4;-webkit-text-size-adjust:none;text-size-adjust:none;">
+<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" bgcolor="#f8f9f4" class="eg-bg" style="background-color:#f8f9f4;">
+  <tr><td align="center" style="padding:0 10px;">
+    <table role="presentation" width="540" border="0" cellpadding="0" cellspacing="0" class="eg-wrap" style="width:540px;max-width:540px;margin:0 auto;">
+      <tr><td align="center" style="padding:25px 0 0;">
+        <img src="${EMAIL_IMG_BASE}logo.png" width="108" alt="" style="display:block;width:108px;max-width:100%;height:auto;border:0;">
+      </td></tr>
+      <tr><td align="center" style="padding:8px 0 0;">
+        <img src="${EMAIL_IMG_BASE}wordmark.png" width="391" alt="Café Gestalt" style="display:block;width:391px;max-width:100%;height:auto;border:0;font-family:${EMAIL_FONT_DISPLAY};font-size:28px;color:#1b1b13;">
+      </td></tr>
+      <tr><td align="center" class="eg-pad" style="padding:56px 50px 0;">
+        <h1 class="eg-ink eg-h1" style="margin:0;color:#0f2e20;font-family:${EMAIL_FONT_DISPLAY};font-size:50px;font-weight:400;line-height:1.2;text-align:center;">${heading}</h1>
+      </td></tr>
+      <tr><td align="center" class="eg-pad eg-muted" style="padding:14px 50px 0;color:#55574c;font-family:${EMAIL_FONT_BODY};font-size:15px;line-height:1.5;text-align:center;">${subtitle}</td></tr>
+      <tr><td align="center" class="eg-pad eg-text" style="padding:24px 0 0;color:#1b1b13;font-family:${EMAIL_FONT_BODY};font-size:16px;line-height:1.5;text-align:center;">${bodyHtml}</td></tr>
+      <tr><td align="center" style="padding:52px 50px 40px;">
+        <img src="${EMAIL_IMG_BASE}divider.png" width="220" alt="" style="display:block;width:220px;max-width:100%;height:auto;border:0;">
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
+</body>
+</html>`;
+}
+
+function eventDateLine(eventDate, eventLabel) {
+  return `${escapeHtml(eventDate)}${eventLabel ? ' — ' + escapeHtml(eventLabel) : ''}`;
 }
 
 function emailConfirmation(name, eventDate, eventLabel, cancelUrl) {
-  return emailShell("You're booked for Café Gestalt", eventDateLine(eventDate, eventLabel), `
+  return emailShell("You're booked", eventDateLine(eventDate, eventLabel), `
     <p>Hi ${escapeHtml(name)}, your seat is reserved. We look forward to seeing you.</p>
-    <p></p>
-    <p>Come find us at:</p>
     ${emailAddressBlock()}
-    <p></p>
     <p>Ring the bell and come on up!</p>
     <p>If your plans change, please cancel so your seat can go to someone on the waitlist:</p>
     ${emailButtonHtml(cancelUrl, 'Cancel my reservation')}
-    <p style="font-size:.85rem;opacity:.6;">This link will work until the day of the session.</p>`);
+    ${emailSmallPrint('This link will work until the day of the session.')}`);
 }
 
 function emailReservationPending(name, eventDate, eventLabel) {
-  return emailShell("We've got your request — Café Gestalt", eventDateLine(eventDate, eventLabel), `
+  return emailShell("We've got your request", eventDateLine(eventDate, eventLabel), `
     <p>Hi ${escapeHtml(name)}, thanks for requesting a seat. We review requests by hand — we'll email you as soon as it's confirmed, or if we're not able to fit you in this time.</p>`);
 }
 
 function emailReservationApproved(name, eventDate, eventLabel, cancelUrl) {
-  return emailShell('Your seat is confirmed — Café Gestalt', eventDateLine(eventDate, eventLabel), `
+  return emailShell('Your seat is confirmed', eventDateLine(eventDate, eventLabel), `
     <p>Hi ${escapeHtml(name)}, good news — your reservation request has been confirmed. We look forward to seeing you.</p>
-    <p></p>
-    <p>Come find us at:</p>
     ${emailAddressBlock()}
-    <p></p>
     <p>Ring the bell and come on up!</p>
     <p>If your plans change, please cancel so your seat can go to someone else:</p>
     ${emailButtonHtml(cancelUrl, 'Cancel my reservation')}`);
 }
 
 function emailReservationDeclined(name, eventDate, eventLabel) {
-  return emailShell('About your request — Café Gestalt', eventDateLine(eventDate, eventLabel), `
-    <p>Hi ${name}, thanks for your interest — we're not able to offer you a seat for this session. We hope to see you at a future one.</p>`);
+  return emailShell('About your request', eventDateLine(eventDate, eventLabel), `
+    <p>Hi ${escapeHtml(name)}, thanks for your interest — we're not able to offer you a seat for this session. We hope to see you at a future one.</p>`);
 }
 
 function emailWaitlistNotify(name, eventDate, eventLabel, claimUrl, declineUrl) {
-  return emailShell('A seat has opened up at Café Gestalt', eventDateLine(eventDate, eventLabel), `
-    <p>Hi ${name}, you're next on the waitlist and a seat has just become available.</p>
+  return emailShell('A seat has opened up', eventDateLine(eventDate, eventLabel), `
+    <p>Hi ${escapeHtml(name)}, you're next on the waitlist and a seat has just become available.</p>
     <p>You have ${WAITLIST_RESPONSE_WINDOW_HOURS} hours to claim it before it's offered to the next person on the waitlist:</p>
     ${emailButtonHtml(claimUrl, 'Claim my seat')}
     <p>Know you can't make it? Let us know so we can offer it sooner:</p>
     ${emailButtonHtml(declineUrl, 'No thanks, skip me', true)}
-    <p style="font-size:.85rem;opacity:.6;">If you take no action within ${WAITLIST_RESPONSE_WINDOW_HOURS} hours, we'll automatically offer the seat to the next person.</p>`);
+    ${emailSmallPrint(`If you take no action within ${WAITLIST_RESPONSE_WINDOW_HOURS} hours, we'll automatically offer the seat to the next person.`)}`);
 }
 
 function emailWaitlistConfirm(name, eventDate, eventLabel, cancelUrl) {
-  return emailShell('Your seat is confirmed — Café Gestalt', eventDateLine(eventDate, eventLabel), `
-    <p>Hi ${name}, great news — your waitlisted seat is now confirmed. See you there.</p>
+  return emailShell('Your seat is confirmed', eventDateLine(eventDate, eventLabel), `
+    <p>Hi ${escapeHtml(name)}, great news — your waitlisted seat is now confirmed. See you there.</p>
     <p>Need to cancel?</p>
     ${emailButtonHtml(cancelUrl, 'Cancel my reservation')}`);
 }
@@ -415,7 +484,7 @@ function emailNewSubmissionNotify(data) {
     <p>${escapeHtml(data.description)}</p>
     <p><strong>Available dates:</strong> ${dates}</p>
     ${data.notes ? `<p><strong>Notes:</strong> ${escapeHtml(data.notes)}</p>` : ''}
-    <p style="font-size:.85rem;opacity:.6;">Review it in the admin panel under Talks.</p>`);
+    ${emailSmallPrint('Review it in the admin panel under Talks.')}`);
 }
 
 function emailTalkReceived(data) {
@@ -424,9 +493,9 @@ function emailTalkReceived(data) {
   const datesHtml = dates.length
     ? `<p style="margin:10px 0 4px;"><strong>Dates you suggested:</strong></p><ul style="margin:0;padding-left:20px;">${dates.map(d => `<li>${fmtDate(d)}</li>`).join('')}</ul>`
     : '';
-  return emailShell(`We've got your ${kindLabel} — Café Gestalt`, escapeHtml(data.topic), `
+  return emailShell(`We've got your ${kindLabel}`, escapeHtml(data.topic), `
     <p>Hi ${escapeHtml(data.name)}, thanks for your suggestion! We review submissions by hand — we'll email you once we've made a decision.</p>
-    <div style="background:#E4D9C0;color:#0F2E20;border-radius:4px;padding:14px 16px;margin:14px 0;">
+    <div class="eg-text" style="background-color:#ffffff;color:#1b1b13;border:2px solid #0f2e20;border-radius:24px;padding:20px 24px;margin:24px 0;text-align:left;">
       <p style="margin:0 0 8px;font-weight:700;">Here's what you sent us:</p>
       <p style="margin:0 0 6px;"><strong>${data.type === 'theme' ? 'Theme idea' : 'Topic'}:</strong> ${escapeHtml(data.topic)}</p>
       <p style="margin:0 0 6px;"><strong>Description:</strong> ${escapeHtml(data.description)}</p>
@@ -437,13 +506,13 @@ function emailTalkReceived(data) {
 
 function emailTalkApproved(name, topic, type) {
   const kindLabel = type === 'theme' ? 'idea' : 'talk';
-  return emailShell(`Your ${kindLabel} was approved — Café Gestalt`, escapeHtml(topic), `
+  return emailShell(`Your ${kindLabel} was approved`, escapeHtml(topic), `
     <p>Hi ${escapeHtml(name)}, good news — we'd love to have you. We'll follow up separately to lock in a date and other details.</p>`);
 }
 
 function emailTalkDeclined(name, topic, type, reason) {
   const kindLabel = type === 'theme' ? 'idea' : 'talk';
-  return emailShell(`About your ${kindLabel} — Café Gestalt`, escapeHtml(topic), `
+  return emailShell(`About your ${kindLabel}`, escapeHtml(topic), `
     <p>Hi ${escapeHtml(name)}, thanks for sending this in — we're not able to take it forward this time.</p>
     ${reason ? `<p>${escapeHtml(reason).replace(/\n/g, '<br>')}</p>` : ''}
     <p>We hope you'll pitch us again in the future.</p>`);
