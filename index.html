@@ -10,7 +10,7 @@ if (location.protocol === 'http:' && location.hostname !== 'localhost' && locati
 }
 </script>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Train+One&family=Kavivanar&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=IBM+Plex+Mono:wght@400;500;600&family=Source+Sans+3:wght@400;600&family=Source+Code+Pro:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Train+One&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=IBM+Plex+Mono:wght@400;500;600&family=Source+Sans+3:wght@400;600&family=Source+Code+Pro:wght@400;500;600&display=swap');
 
 
 :root{
@@ -1604,7 +1604,7 @@ function renderDeclineTalkModal() {
   return `
   <div class="modal-backdrop" data-action="cancel-decline-talk">
     <div class="modal-box" onclick="event.stopPropagation()">
-      <h3 style="font-family:'Kavivanar',cursive;font-size:1.3rem;margin:0 0 6px;">Decline "${escapeHtml(t.topic)}"?</h3>
+      <h3 style="font-weight:400;font-size:1.3rem;margin:0 0 6px;">Decline "${escapeHtml(t.topic)}"?</h3>
       <p style="opacity:.75;margin:0;font-size:.92rem;">Optionally add a reason — it'll be included in the decline email sent to ${escapeHtml(t.name)}.</p>
       <div class="form-panel-dark" style="margin-top:12px;">
         <form data-form="decline-talk-reason" data-id="${t.id}">
@@ -1875,7 +1875,7 @@ function confirmDuplicateBooking(seats) {
     backdrop.className = 'modal-backdrop';
     backdrop.innerHTML = `
     <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="dup-booking-title" style="color:#f0ead8;">
-      <h3 id="dup-booking-title" style="font-family:'Kavivanar',cursive;font-size:1.3rem;margin:0 0 10px;">You're already booked for ${seats} ${seats === 1 ? 'seat' : 'seats'}.</h3>
+      <h3 id="dup-booking-title" style="font-weight:400;font-size:1.3rem;margin:0 0 10px;">You're already booked for ${seats} ${seats === 1 ? 'seat' : 'seats'}.</h3>
       <p style="margin:0;font-size:.95rem;">Do you want to continue booking?</p>
       <div class="form-actions-right" style="margin-top:18px;">
         <button class="home-btn-outline" type="button" data-choice="cancel">Cancel</button>
