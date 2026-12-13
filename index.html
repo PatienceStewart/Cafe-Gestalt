@@ -1869,6 +1869,37 @@ function validateForm(form, rules) {
   return valid;
 }
 
+function confirmDuplicateBooking(seats) {
+  return new Promise(resolve => {
+    const backdrop = document.createElement('div');
+    backdrop.className = 'modal-backdrop';
+    backdrop.innerHTML = `
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="dup-booking-title" style="color:#f0ead8;">
+      <h3 id="dup-booking-title" style="font-family:'Kavivanar',cursive;font-size:1.3rem;margin:0 0 10px;">You're already booked for ${seats} ${seats === 1 ? 'seat' : 'seats'}.</h3>
+      <p style="margin:0;font-size:.95rem;">Do you want to continue booking?</p>
+      <div class="form-actions-right" style="margin-top:18px;">
+        <button class="home-btn-outline" type="button" data-choice="cancel">Cancel</button>
+        <button class="home-btn" type="button" data-choice="continue">Continue booking</button>
+      </div>
+    </div>`;
+    const close = (result) => {
+      document.removeEventListener('keydown', onKey);
+      backdrop.remove();
+      resolve(result);
+    };
+    const onKey = (e) => { if (e.key === 'Escape') close(false); };
+    backdrop.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const btn = e.target.closest('[data-choice]');
+      if (btn) close(btn.dataset.choice === 'continue');
+      else if (e.target === backdrop) close(false);
+    });
+    document.addEventListener('keydown', onKey);
+    document.body.appendChild(backdrop);
+    backdrop.querySelector('[data-choice="continue"]').focus();
+  });
+}
+
 const SUBMIT_HANDLERS = {
   reserve: async (form, fd) => {
     const valid = validateForm(form, {
@@ -1892,6 +1923,12 @@ const SUBMIT_HANDLERS = {
     const eventId = form.dataset.eventId;
     const ev = STATE.events.find(x => x.id === eventId);
     const partySize = parseInt(fd.get('partySize')) || 1;
+    let existingSeats = 0;
+    try {
+      const existing = await publicSubmit('check-existing', { eventId, email: fd.get('email') });
+      existingSeats = (existing && parseInt(existing.seats)) || 0;
+    } catch (e) {}
+    if (existingSeats > 0 && !(await confirmDuplicateBooking(existingSeats))) return;
     const { reserved_count } = await fetchEventStats(eventId);
     if (reserved_count + partySize > (parseInt(ev.capacity) || 0)) {
       STATE.notice = { type:'error', text:'Sorry — that session just filled up. Try a smaller party or another date.' };
