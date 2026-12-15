@@ -407,6 +407,2228 @@ function emailShell(heading, subtitle, bodyHtml) {
   <tr><td align="center" style="padding:0 10px;">
     <table role="presentation" width="540" border="0" cellpadding="0" cellspacing="0" class="eg-wrap" style="width:540px;max-width:540px;margin:0 auto;">
       <tr><td align="center" style="padding:25px 0 0;">
+        <a href="${SITE_URL}" target="_blank" aria-label="Café Gestalt website" style="display:inline-block;vertical-align:top;text-decoration:none;"><img src="${EMAIL_IMG_BASE}logo.png" width="108" alt="" style="display:block;width:108px;max-width:100%;height:auto;border:0;"></a>
+      </td></tr>
+      <tr><td align="center" style="padding:8px 0 0;">
+        <a href="${SITE_URL}" target="_blank" style="display:inline-block;vertical-align:top;text-decoration:none;"><img src="${EMAIL_IMG_BASE}wordmark.png" width="391" alt="Café Gestalt" style="display:block;width:391px;max-width:100%;height:auto;border:0;font-family:${EMAIL_FONT_DISPLAY};font-size:28px;color:#1b1b13;"></a>
+      </td></tr>
+      <tr><td align="center" class="eg-pad" style="padding:56px 50px 0;">
+        <h1 class="eg-ink eg-h1" style="margin:0;color:#0f2e20;font-family:${EMAIL_FONT_DISPLAY};font-size:50px;font-weight:400;line-height:1.2;text-align:center;">${heading}</h1>
+      </td></tr>
+      <tr><td align="center" class="eg-pad eg-muted" style="padding:14px 50px 0;color:#55574c;font-family:${EMAIL_FONT_BODY};font-size:15px;line-height:1.5;text-align:center;">${subtitle}</td></tr>
+      <tr><td align="center" class="eg-pad eg-text" style="padding:24px 0 0;color:#1b1b13;font-family:${EMAIL_FONT_BODY};font-size:16px;line-height:1.5;text-align:center;">${bodyHtml}</td></tr>
+      <tr><td align="center" style="padding:52px 50px 40px;">
+        <img src="${EMAIL_IMG_BASE}divider.png" width="220" alt="" style="display:block;width:220px;max-width:100%;height:auto;border:0;">
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
+</body>
+</html>`;
+}
+
+function eventDateLine(eventDate, eventLabel, eventTime) {
+  return `${escapeHtml(eventDate)}${eventTime ? ' · Doors ' + escapeHtml(fmtTime(eventTime)) : ''}${eventLabel ? ' — ' + escapeHtml(eventLabel) : ''}`;
+}
+
+function emailConfirmation(name, eventDate, eventTime, eventLabel, cancelUrl) {
+  return emailShell("You're booked", eventDateLine(eventDate, eventLabel, eventTime), `
+    <p>Hi ${escapeHtml(name)}, your seat is reserved. We look forward to seeing you.</p>
+    ${emailAddressBlock()}
+    <p>Ring the bell and come on up!</p>
+    <p>If your plans change, please cancel so your seat can go to someone on the waitlist:</p>
+    ${emailButtonHtml(cancelUrl, 'Cancel my reservation')}
+    ${emailSmallPrint('This link will work until the day of the session.')}`);
+}
+
+function emailReservationPending(name, eventDate, eventLabel) {
+  return emailShell("We've got your request", eventDateLine(eventDate, eventLabel), `
+    <p>Hi ${escapeHtml(name)}, thanks for requesting a seat. We review requests by hand — we'll email you as soon as it's confirmed, or if we're not able to fit you in this time.</p>`);
+}
+
+function emailReservationApproved(name, eventDate, eventTime, eventLabel, cancelUrl) {
+  return emailShell('Your seat is confirmed', eventDateLine(eventDate, eventLabel, eventTime), `
+    <p>Hi ${escapeHtml(name)}, good news — your reservation request has been confirmed. We look forward to seeing you.</p>
+    ${emailAddressBlock()}
+    <p>Ring the bell and come on up!</p>
+    <p>If your plans change, please cancel so your seat can go to someone else:</p>
+    ${emailButtonHtml(cancelUrl, 'Cancel my reservation')}`);
+}
+
+function emailReservationDeclined(name, eventDate, eventLabel) {
+  return emailShell('About your request', eventDateLine(eventDate, eventLabel), `
+    <p>Hi ${escapeHtml(name)}, thanks for your interest — we're not able to offer you a seat for this session. We hope to see you at a future one.</p>`);
+}
+
+function emailWaitlistNotify(name, eventDate, eventLabel, claimUrl, declineUrl) {
+  return emailShell('A seat has opened up', eventDateLine(eventDate, eventLabel), `
+    <p>Hi ${escapeHtml(name)}, you're next on the waitlist and a seat has just become available.</p>
+    <p>You have ${WAITLIST_RESPONSE_WINDOW_HOURS} hours to claim it before it's offered to the next person on the waitlist:</p>
+    ${emailButtonHtml(claimUrl, 'Claim my seat')}
+    <p>Know you can't make it? Let us know so we can offer it sooner:</p>
+    ${emailButtonHtml(declineUrl, 'No thanks, skip me', true)}
+    ${emailSmallPrint(`If you take no action within ${WAITLIST_RESPONSE_WINDOW_HOURS} hours, we'll automatically offer the seat to the next person.`)}`);
+}
+
+function emailWaitlistConfirm(name, eventDate, eventTime, eventLabel, cancelUrl) {
+  return emailShell('Your seat is confirmed', eventDateLine(eventDate, eventLabel, eventTime), `
+    <p>Hi ${escapeHtml(name)}, great news — your waitlisted seat is now confirmed. See you there.</p>
+    <p>Need to cancel?</p>
+    ${emailButtonHtml(cancelUrl, 'Cancel my reservation')}`);
+}
+
+function emailNewSubmissionNotify(data) {
+  const kindLabel = data.type === 'theme' ? 'Theme idea' : 'Talk proposal';
+  const dates = (data.availableDates||[]).length ? data.availableDates.map(d => fmtDate(d)).join(', ') : '—';
+  return emailShell(`New ${kindLabel.toLowerCase()} submitted`, escapeHtml(data.topic), `
+    <p><strong>From:</strong> ${escapeHtml(data.name)} (${escapeHtml(data.email)})</p>
+    <p>${escapeHtml(data.description)}</p>
+    <p><strong>Available dates:</strong> ${dates}</p>
+    ${data.notes ? `<p><strong>Notes:</strong> ${escapeHtml(data.notes)}</p>` : ''}
+    ${emailSmallPrint('Review it in the admin panel under Talks.')}`);
+}
+
+function emailTalkReceived(data) {
+  const kindLabel = data.type === 'theme' ? 'idea' : 'talk proposal';
+  const dates = data.availableDates || [];
+  const datesHtml = dates.length
+    ? `<p style="margin:10px 0 4px;"><strong>Dates you suggested:</strong></p><ul style="margin:0;padding-left:20px;">${dates.map(d => `<li>${fmtDate(d)}</li>`).join('')}</ul>`
+    : '';
+  return emailShell(`We've got your ${kindLabel}`, escapeHtml(data.topic), `
+    <p>Hi ${escapeHtml(data.name)}, thanks for your suggestion! We review submissions by hand — we'll email you once we've made a decision.</p>
+    <div class="eg-text" style="background-color:#ffffff;color:#1b1b13;border:2px solid #0f2e20;border-radius:24px;padding:20px 24px;margin:24px 0;text-align:left;">
+      <p style="margin:0 0 8px;font-weight:700;">Here's what you sent us:</p>
+      <p style="margin:0 0 6px;"><strong>${data.type === 'theme' ? 'Theme idea' : 'Topic'}:</strong> ${escapeHtml(data.topic)}</p>
+      <p style="margin:0 0 6px;"><strong>Description:</strong> ${escapeHtml(data.description)}</p>
+      ${datesHtml}
+      ${data.notes ? `<p style="margin:10px 0 0;"><strong>Notes:</strong> ${escapeHtml(data.notes)}</p>` : ''}
+    </div>`);
+}
+
+function emailTalkApproved(name, topic, type) {
+  const kindLabel = type === 'theme' ? 'idea' : 'talk';
+  return emailShell(`Your ${kindLabel} was approved`, escapeHtml(topic), `
+    <p>Hi ${escapeHtml(name)}, good news — we'd love to have you. We'll follow up separately to lock in a date and other details.</p>`);
+}
+
+function emailTalkDeclined(name, topic, type, reason) {
+  const kindLabel = type === 'theme' ? 'idea' : 'talk';
+  return emailShell(`About your ${kindLabel}`, escapeHtml(topic), `
+    <p>Hi ${escapeHtml(name)}, thanks for sending this in — we're not able to take it forward this time.</p>
+    ${reason ? `<p>${escapeHtml(reason).replace(/\n/g, '<br>')}</p>` : ''}
+    <p>We hope you'll pitch us again in the future.</p>`);
+}
+
+async function supaFetch(path, opts = {}) {
+  const url = SUPA_URL + '/rest/v1/' + path;
+  const headers = {
+    'apikey': SUPA_KEY,
+    'Content-Type': 'application/json',
+    'Prefer': opts.prefer || 'return=representation',
+    ...opts.headers
+  };
+  const res = await friendlyFetch(url, { method: opts.method || 'GET', headers, body: opts.body ? JSON.stringify(opts.body) : undefined });
+  if (!res.ok) {
+    const err = await res.text();
+    throw new Error('Supabase error ' + res.status + ': ' + err);
+  }
+  const text = await res.text();
+  return text ? JSON.parse(text) : null;
+}
+
+
+async function loadCafeInfo() {
+  const rows = await supaFetch('cafe_info?id=eq.1&select=*');
+  return rows && rows[0] ? rows[0] : {
+    name:'Café Gestalt', tagline:'Coffee, conversation, and one good idea a month.',
+    about:'Café Gestalt is a tiny monthly gathering — part coffeehouse, part seminar room. Once a month we open our doors, pull in a small handful of chairs, and someone shares an idea worth talking about over coffee.',
+    hours:'Open one day a month — see the next session above',
+    how_it_works:'Once a month, we open the doors of a small room, brew something good, and someone shares an idea worth talking about. That\'s it.\n\nSessions are intentionally small — a handful of chairs, one speaker, and enough space for a real conversation afterwards. We keep it that way on purpose.\n\nAnyone can come. Anyone can propose a talk or suggest a theme. Reserve your seat ahead of time, because once the room fills up, it fills up.',
+    require_confirmation:false
+  };
+}
+async function saveCafeInfo(info) {
+  await adminWrite('save-cafe-info', { name:info.name, tagline:info.tagline, about:info.about, hours:info.hours, how_it_works:info.how_it_works, require_confirmation:!!info.require_confirmation });
+}
+
+async function loadEvents() {
+  return await supaFetch('events?select=*&order=date.asc') || [];
+}
+async function createEvent(ev) {
+  return await adminWrite('create-event', { date:ev.date, time:ev.time||'', rsvpBy:ev.rsvpBy, capacity:ev.capacity, label:ev.label, presenter:ev.presenter||'', notes:ev.notes, requireConfirmation:!!ev.requireConfirmation });
+}
+async function deleteEvent(id) {
+  await adminWrite('delete-event', { id });
+}
+async function updateEvent(ev) {
+  await adminWrite('update-event', { id:ev.id, date:ev.date, time:ev.time||'', rsvpBy:ev.rsvpBy, capacity:ev.capacity, label:ev.label, presenter:ev.presenter||'', notes:ev.notes, requireConfirmation:!!ev.requireConfirmation });
+}
+
+async function fetchEventStats(eventId) {
+  return await supaFetch('rpc/get_event_stats', { method:'POST', body:{ p_event_id: String(eventId) } }) || { reserved_count:0, waitlist_count:0 };
+}
+
+async function adminListReservations(eventId) {
+  return await adminWrite('list-reservations', { eventId }) || [];
+}
+async function adminListWaitlist(eventId) {
+  return await adminWrite('list-waitlist', { eventId }) || [];
+}
+
+const RESERVE_STATS_CACHE = new Map();
+function invalidateReserveStats() { RESERVE_STATS_CACHE.clear(); }
+async function getEventStats(ev) {
+  if (RESERVE_STATS_CACHE.has(ev.id)) return RESERVE_STATS_CACHE.get(ev.id);
+  await advanceWaitlist(ev.id, ev.date, ev.label);
+  const { reserved_count, waitlist_count } = await fetchEventStats(ev.id);
+  const cap = parseInt(ev.capacity) || 0;
+  const spotsLeft = Math.max(0, cap - reserved_count);
+  const rsvpClosed = !isFuture(ev.rsvp_by);
+  const full = spotsLeft <= 0;
+  const stats = { rc: reserved_count, cap, spotsLeft, rsvpClosed, full, waitlistCount: waitlist_count };
+  RESERVE_STATS_CACHE.set(ev.id, stats);
+  return stats;
+}
+async function addReservation(eventId, data) {
+  return await publicSubmit('reservation', {
+    eventId, name: data.name, email: data.email, partySize: data.partySize,
+    notes: data.notes || '', dietaryNeeds: data.dietaryNeeds || '', status: data.status || 'confirmed'
+  });
+}
+async function deleteReservation(id) {
+  await adminWrite('delete-reservation', { id });
+}
+async function updateReservationStatus(id, status) {
+  const rows = await adminWrite('update-reservation-status', { id, status });
+  return rows && rows[0] ? rows[0] : null;
+}
+
+async function addToWaitlist(eventId, data) {
+  await publicSubmit('waitlist', {
+    eventId, name: data.name, email: data.email, partySize: data.partySize, notes: data.notes || ''
+  });
+}
+async function deleteWaitlistEntry(id) {
+  await adminWrite('delete-waitlist', { id });
+}
+
+const WAITLIST_RESPONSE_WINDOW_HOURS = 6;
+const WAITLIST_CLAIM_CUTOFF_HOURS = 48;
+
+async function advanceWaitlist(eventId, eventDate, eventLabel) {
+  const next = await supaFetch('rpc/advance_waitlist', { method:'POST', body:{ p_event_id: String(eventId) } });
+  if (!next) return;
+  const claimUrl = SITE_URL + '/#claim?token=' + next.claim_token;
+  const declineUrl = SITE_URL + '/#decline?token=' + next.claim_token;
+  await sendEmail(
+    next.email,
+    'A seat has opened at Café Gestalt — ' + fmtDate(eventDate),
+    emailWaitlistNotify(next.name, fmtDate(eventDate), eventLabel, claimUrl, declineUrl)
+  );
+}
+
+async function loadAllTalks() {
+  return await adminWrite('list-talks', {}) || [];
+}
+async function addTalk(data) {
+  await publicSubmit('talk', {
+    name: data.name, email: data.email, topic: data.topic, description: data.description,
+    availableDates: data.availableDates, notes: data.notes || '', type: data.type || 'talk'
+  });
+}
+async function updateTalk(talk) {
+  await adminWrite('update-talk', { id:talk.id, status:talk.status, assigned_event_id:talk.assigned_event_id||null });
+}
+async function deleteTalk(id) {
+  await adminWrite('delete-talk', { id });
+}
+
+function fmtDate(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso + 'T00:00:00');
+  if (isNaN(d)) return iso;
+  return d.toLocaleDateString(undefined, { weekday:'short', year:'numeric', month:'short', day:'numeric' });
+}
+function fmtTime(t) {
+  if (!t) return '';
+  return t.slice(0, 5);
+}
+function todayISO() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function isFuture(iso) { return iso >= todayISO(); }
+function reservedCount(list) { return list.filter(r => (r.status || 'confirmed') === 'confirmed').reduce((s, r) => s + (parseInt(r.party_size) || 0), 0); }
+function cupIcon(filled) {
+  return '<svg class="cup-icon ' + (filled ? 'is-filled' : '') + '" viewBox="0 0 22 22" aria-hidden="true">'
+    + '<path class="cup-body" d="M4 4h11v8a4.5 4.5 0 0 1-4.5 4.5h-2A4.5 4.5 0 0 1 4 12V4z"/>'
+    + '<path class="cup-handle" d="M15 6.5h1.6a2 2 0 1 1 0 4H15"/>'
+    + '<line class="cup-base" x1="5.5" y1="18.5" x2="13.5" y2="18.5"/></svg>';
+}
+function capacityWidget(capacity, reserved) {
+  const cap = parseInt(capacity) || 0;
+  const res = Math.min(reserved, cap);
+  if (cap > 0 && cap <= 24) {
+    let cups = '';
+    for (let i = 0; i < cap; i++) cups += cupIcon(i < res);
+    return '<div class="cup-row">' + cups + '</div>';
+  }
+  const pct = cap > 0 ? Math.min(100, Math.round((res / cap) * 100)) : 0;
+  return '<div class="fill-bar"><div class="fill-bar-inner" style="width:' + pct + '%"></div></div>';
+}
+function escapeHtml(str) {
+  return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+}
+function charCountHint(value, max) {
+  return `<div class="field-hint" data-max="${max}">${(value||'').length}/${max}</div>`;
+}
+function sessionCardHtml(ev, stats, actionHtml) {
+  const d = new Date(ev.date + 'T00:00:00');
+  const dayMonth = isNaN(d) ? '' : d.toLocaleDateString(undefined, { day:'2-digit', month:'short' });
+  const year = isNaN(d) ? '' : d.getFullYear();
+  return `
+    <div class="home-session-card">
+      <div class="session-card-header">
+        <div class="home-session-date">
+          <div>${dayMonth}<br/>${year}</div>
+          ${ev.time ? `<div class="session-doors-time">Doors ${fmtTime(ev.time)}</div>` : ''}
+        </div>
+        <div class="session-title-col">
+          <div class="home-session-title">${ev.label ? escapeHtml(ev.label) : 'Café Gestalt session'}</div>
+          ${ev.presenter ? `<div class="session-presenter">${escapeHtml(ev.presenter)}</div>` : ''}
+        </div>
+      </div>
+      ${ev.notes ? `<div class="home-session-notes">${escapeHtml(ev.notes)}</div>` : ''}
+      <div class="session-card-footer">
+        <div class="home-session-meta"><span>${stats.spotsLeft} of ${stats.cap} seats available</span><span class="meta-dot">·</span><span>RSVP by ${fmtDate(ev.rsvp_by)}</span></div>
+        ${actionHtml || ''}
+      </div>
+    </div>`;
+}
+
+let STATE = {
+  view: 'home',
+  cafeInfo: null,
+  events: [],
+  talks: [],
+  talksLoaded: false,
+  adminUnlocked: false,
+  notice: null,
+  openReserveFormFor: null,
+  openEditEventFor: null,
+  declineTalkModalFor: null,
+  cancelToken: null,
+  claimToken: null,
+  declineToken: null,
+};
+
+async function refreshCore() {
+  STATE.cafeInfo = await loadCafeInfo();
+  STATE.events = await loadEvents();
+}
+
+let initialLoadPromise = null;
+function ensureInitialLoad() {
+  if (!initialLoadPromise) {
+    initialLoadPromise = refreshCore().catch(e => { initialLoadPromise = null; throw e; });
+  }
+  return initialLoadPromise;
+}
+
+function upcomingEvents() {
+  return STATE.events.filter(e => isFuture(e.date)).sort((a,b) => a.date.localeCompare(b.date));
+}
+
+async function navigate(view) {
+  STATE.view = view; STATE.notice = null;
+  if (view !== 'reserve' && view !== 'reserveForm') STATE.openReserveFormFor = null;
+  if (view === 'reserve') invalidateReserveStats();
+  window.location.hash = view;
+  await render();
+  window.scrollTo(0, 0);
+}
+
+let firstRenderDone = false;
+async function render() {
+  const app = document.getElementById('app');
+  const scrollY = window.scrollY;
+  if (firstRenderDone) app.innerHTML = '<div class="loading-line">loading…</div>';
+  let html = '';
+  try {
+    await ensureInitialLoad();
+    if (STATE.view === 'home')         html = await renderHome();
+    else if (STATE.view === 'about')   html = await renderAbout();
+    else if (STATE.view === 'reserve') html = await renderReserve();
+    else if (STATE.view === 'reserveForm') html = await renderReserveForm();
+    else if (STATE.view === 'talk')    html = await renderTalk();
+    else if (STATE.view === 'admin')   html = await renderAdmin();
+    else if (STATE.view === 'cancel')  html = await renderCancel();
+    else if (STATE.view === 'claim')   html = await renderClaim();
+    else if (STATE.view === 'declineWaitlist') html = await renderDeclineWaitlist();
+    else html = await renderHome();
+  } catch(e) {
+    html = '<div class="notice notice-error">Could not load data. Check your Supabase connection.<br><small>' + escapeHtml(e.message) + '</small></div>';
+  }
+  app.innerHTML = html;
+  firstRenderDone = true;
+  app.classList.add('home-active');
+  window.scrollTo(0, scrollY);
+}
+
+function darkNavHtml(activeView, opts) {
+  const onFlatBg = !!(opts && opts.onFlatBg);
+  const activeCls = (v) => activeView === v ? ' class="is-active"' : '';
+  return `
+  <div class="home-nav${onFlatBg ? ' home-nav--flat' : ''}">
+    <div class="home-brand" data-nav="home" role="link" tabindex="0">${escapeHtml((STATE.cafeInfo && STATE.cafeInfo.name) || 'Café Gestalt')}</div>
+    <button class="home-hamburger" id="homeHamburger" data-action="toggle-mobile-nav" aria-label="Menu" aria-expanded="false">
+      <svg class="ham-icon-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="7" x2="21" y2="7"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="17" x2="21" y2="17"/></svg>
+      <svg class="ham-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+    </button>
+    <div class="home-nav-links" id="homeNavLinks">
+      <button data-nav="home"${activeCls('home')}>Home</button>
+      <button data-nav="about"${activeCls('about')}>About Gestalt</button>
+      <button data-nav="reserve"${activeCls('reserve')}>Upcoming sessions</button>
+      <button data-nav="talk"${activeCls('talk')}>Give a talk</button>
+      <button data-nav="admin"${activeCls('admin')}>Admin</button>
+    </div>
+  </div>`;
+}
+function darkFooterHtml() {
+  return `
+  <div class="home-footer">
+    <span class="dotted">Contact: hello@cafegestalt.com</span>
+    <span class="footer-dot">·</span>
+    <span class="dotted">Come as you are. You may not leave as you were.</span>
+  </div>`;
+}
+
+async function renderHome() {
+  const info = STATE.cafeInfo;
+  const next = upcomingEvents()[0];
+
+  let nextCardHtml = `
+    <div class="home-session-card">
+      <div class="home-session-title">No session scheduled yet — check back soon.</div>
+    </div>`;
+  if (next) {
+    const { spotsLeft, cap, rsvpClosed, full, waitlistCount } = await getEventStats(next);
+
+    let actionHtml;
+    if (full) {
+      actionHtml = `<button class="home-btn-outline" data-action="open-reserve-form" data-event-id="${next.id}-waitlist">Waitlist${waitlistCount > 0 ? ' ('+waitlistCount+')' : ''}</button>`;
+    } else if (rsvpClosed) {
+      actionHtml = '<div class="home-session-note">RSVP is now closed.</div>';
+    } else {
+      actionHtml = '<button class="home-btn" data-nav="reserve">Reserve a seat</button>';
+    }
+
+    nextCardHtml = sessionCardHtml(next, { spotsLeft, cap }, actionHtml);
+  }
+
+  const howParas = (info.how_it_works || '').split(/\n\n+/).map(p => p.trim()).filter(Boolean);
+
+  return `
+  <div class="home-view">
+    <div class="home-hero">
+      ${darkNavHtml('home')}
+      <div class="home-hero-tagline"><span class="tagline-line">A secret café and lecture club</span> <span class="tagline-line">in Tampere</span></div>
+    </div>
+
+    <p class="home-sub">Café Gestalt is a small monthly community dedicated to getting offline and out of the algorithm.</p>
+
+    <div class="home-grid">
+      <div class="home-col"${!next ? ' style="justify-content:flex-start;"' : ''}>
+        <div class="home-eyebrow">NEXT SESSION</div>
+        ${nextCardHtml}
+      </div>
+      <div class="home-col">
+        <div class="home-eyebrow">PROPOSE A TALK OR THEME</div>
+        <p class="home-propose-copy">Have an idea worth sharing over coffee? Want to suggest an activity for an upcoming session? Tell us what you have in mind and we'll follow up.</p>
+        <div class="home-propose-actions">
+          <button class="home-btn-outline" data-nav="about">Learn more</button>
+          <button class="home-btn" data-nav="talk">Share with us</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="home-how">
+      <div class="home-how-img" role="img" aria-label="Coffee cup shot from above"></div>
+      <div class="home-how-copy">
+        <div class="home-eyebrow" style="margin-bottom:0;">HOW IT WORKS</div>
+        ${howParas.length ? howParas.map(p => `<p>${escapeHtml(p)}</p>`).join('') : '<p>Once a month, we open the doors of a small room, brew something good, and someone shares an idea worth talking about.</p>'}
+      </div>
+    </div>
+
+    ${darkFooterHtml()}
+  </div>
+  `;
+}
+
+const ABOUT_ICON_COFFEE = `<svg width="32" height="32" viewBox="0 0 22 18.0081" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M1.86662 17.0081H16.1107M16.5258 10.1323C16.8127 8.10044 16.7037 5.79028 16.5258 4.00288C16.352 2.25576 16.1124 1.00812 16.1124 1.00812L1.86477 1.14755C1.86477 1.14755 -0.0809802 10.1323 1.86477 13.1266C3.81347 16.1255 6.14144 17.0081 9.07348 17.0081C11.4191 17.0081 15.135 14.9837 16.1124 11.9889C16.2989 11.4172 16.4331 10.7893 16.5258 10.1323ZM16.5258 4.00288C18 3.00812 21 3.00812 21 5.00114C21 6.99765 19.8704 10.2722 16.5258 10.1323" stroke="currentColor" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;
+const ABOUT_ICON_TALK = `<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M16 1C24.2783 1 31 7.72173 31 16C31 24.2783 24.2782 31 16 31H4.50195C4.25678 30.9999 4.02782 30.8848 3.88184 30.6924L3.8252 30.6055C3.68724 30.3613 3.69114 30.0622 3.83496 29.8223L4.5625 28.6094C5.1635 27.608 5.07438 26.3376 4.33984 25.4307H4.33887C2.25063 22.8541 1.00001 19.573 1 16C1 7.72172 7.72154 1 16 1ZM7.77734 13.2227C6.24402 13.2228 5 14.4666 5 16C5.00003 17.5333 6.24404 18.7772 7.77734 18.7773C9.31057 18.7773 10.5556 17.5337 10.5557 16C10.5557 14.4663 9.31059 13.2227 7.77734 13.2227ZM16 13.2227C14.4668 13.2227 13.2217 14.4663 13.2217 16C13.2217 17.5337 14.4668 18.7773 16 18.7773C17.5335 18.7773 18.7773 17.5335 18.7773 16C18.7773 14.4665 17.5335 13.2227 16 13.2227ZM24.2773 13.2227C22.744 13.2228 21.5 14.4666 21.5 16C21.5 17.5333 22.744 18.7772 24.2773 18.7773C25.8108 18.7773 27.0556 17.5335 27.0557 16C27.0557 14.4665 25.8108 13.2227 24.2773 13.2227Z" stroke="currentColor" stroke-width="2"/></svg>`;
+const ABOUT_ICON_LIGHTBULB = `<svg width="22" height="32" viewBox="0 0 22 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M6.05497 25.7921H5.05497C5.05497 26.3444 5.50269 26.7921 6.05497 26.7921V25.7921ZM15.9624 25.7921V26.7921C16.5147 26.7921 16.9624 26.3444 16.9624 25.7921H15.9624ZM17.3422 19.8239L18.0305 20.5494L17.3422 19.8239ZM21 10.5737L22 10.5737L21 10.5737ZM1.00451 10.5737L0.00471944 10.5534L1.00451 10.5737ZM4.46402 19.6257L5.12504 18.8753L4.46402 19.6257ZM6.05497 25.7921V26.7921H15.9624V25.7921V24.7921H6.05497V25.7921ZM15.9624 25.7921H16.9624C16.9624 24.728 16.9646 23.6456 17.122 22.6726C17.2809 21.6903 17.5749 20.9815 18.0305 20.5494L17.3422 19.8239L16.654 19.0984C15.7297 19.9753 15.3338 21.2027 15.1477 22.3532C14.9601 23.513 14.9624 24.7602 14.9624 25.7921H15.9624ZM17.3422 19.8239L18.0305 20.5494C19.8202 18.8516 20.8319 17.175 21.3825 15.4755C21.9272 13.7943 22 12.1489 22 10.5737L21 10.5737L20 10.5737C20 12.1022 19.924 13.4881 19.4799 14.8591C19.0416 16.2118 18.2245 17.6085 16.654 19.0984L17.3422 19.8239ZM21 10.5737L22 10.5737C22 6.12026 18.5345 0 11.2818 0V1V2C17.1443 2 20 6.91564 20 10.5737L21 10.5737ZM11.2818 1V0C4.12865 0 0.111163 5.31638 0.00471944 10.5534L1.00451 10.5737L2.00431 10.594C2.09077 6.34003 5.31993 2 11.2818 2V1ZM1.00451 10.5737L0.00471944 10.5534C-0.0827632 14.8575 1.04086 17.9429 3.80301 20.3761L4.46402 19.6257L5.12504 18.8753C2.90804 16.9223 1.92567 14.4631 2.00431 10.594L1.00451 10.5737ZM4.46402 19.6257L3.80301 20.3761C4.37304 20.8782 4.6984 21.5778 4.8731 22.5131C5.05174 23.4696 5.05497 24.5629 5.05497 25.7921H6.05497H7.05497C7.05497 24.6081 7.05821 23.319 6.8391 22.1459C6.61606 20.9517 6.14596 19.7747 5.12504 18.8753L4.46402 19.6257ZM7.271 25.7921L6.28411 25.6307C6.17919 26.2723 6.15003 27.2882 6.2891 28.2712C6.35927 28.7672 6.47681 29.2887 6.66835 29.7666C6.85695 30.2372 7.14317 30.7303 7.58905 31.0932L8.22023 30.3175L8.85141 29.5419C8.76317 29.4701 8.64174 29.3143 8.52481 29.0226C8.41081 28.7381 8.32491 28.3837 8.26938 27.9911C8.15703 27.1969 8.18738 26.3847 8.25789 25.9535L7.271 25.7921ZM8.22023 30.3175L7.58905 31.0932C8.01514 31.4399 8.55779 31.6505 9.07823 31.7808C9.61273 31.9146 10.2007 31.9827 10.7807 31.9971C11.9099 32.0251 13.175 31.8521 14.0684 31.4152L13.6291 30.5169L13.1898 29.6186C12.6971 29.8595 11.7919 30.0215 10.8303 29.9977C10.3648 29.9862 9.92725 29.9316 9.56401 29.8407C9.18671 29.7462 8.95944 29.6298 8.85141 29.5419L8.22023 30.3175ZM13.6291 30.5169L14.0684 31.4152C14.661 31.1255 15.0658 30.6307 15.3373 30.1318C15.6104 29.6297 15.7834 29.0616 15.8865 28.5156C16.0867 27.4556 16.0617 26.2582 15.7951 25.4713L14.848 25.7921L13.9009 26.113C14.0225 26.4721 14.0811 27.2981 13.9213 28.1445C13.8443 28.5518 13.7265 28.9076 13.5805 29.1759C13.4328 29.4473 13.2902 29.5694 13.1898 29.6186L13.6291 30.5169Z" fill="currentColor"/></svg>`;
+
+function aboutColHtml(icon, title, text, btnHtml) {
+  return `
+    <div class="about-col">
+      <div class="about-col-head"><span class="about-icon">${icon}</span><h2>${title}</h2></div>
+      <p>${text}</p>
+      ${btnHtml || ''}
+    </div>`;
+}
+
+async function renderAbout() {
+  return `
+  <div class="home-view">
+    <div class="sess-header">${darkNavHtml('about', { onFlatBg: true })}</div>
+    <div class="about-wrap">
+      <p class="about-intro">Café Gestalt is comprised of two things: Coffee and discussion.</p>
+      <div class="about-grid">
+        ${aboutColHtml(ABOUT_ICON_COFFEE, 'The coffee:', `Gestalt’s menu changes every month according to the season and the whims of the barista-- no filter coffee or plain cappuccinos here. Instead, expect house-made seasonal syrups, creamy cold foams, and experimental combinations that might surprise you!`)}
+        ${aboutColHtml(ABOUT_ICON_TALK, 'The discussion:', `Anyone (literally anyone) can lead a session: casual chats and polished presentations are equally welcome here. Are you a metaphysics expert? Obsessed with 1600s Danish cattle trade? Film buff with a niche obsession? Share with us! The only rule is, you can’t use AI to write or illustrate your presentation.`, '<button class="home-btn" data-nav="talk">Give a talk</button>')}
+        ${aboutColHtml(ABOUT_ICON_LIGHTBULB, 'The curious people:', `Whether you like learning just for the fun of it or want to spend less time on your phone, come and join us for any session that interests you. There’s plenty of time to chat before and after the talks! We meet in an apartment, so space is limited and by reservation, but there’s a new session every month.`, '<button class="home-btn" data-nav="reserve">Reserve a seat</button>')}
+      </div>
+    </div>
+    <div class="about-wrap about-ai">
+      <p class="about-intro">Wait, what was that about AI?</p>
+      <p class="about-ai-text">Café Gestalt was inspired by a want for more authentic interaction and a need to get offline and out of the algorithm. AI is the antithesis of this: built on the stolen intellectual property of millions of artists, writers, and anyone who’s ever put anything out on the internet.</p>
+      <p class="about-ai-text">You can make a presentation from scraps and duct tape, or read your lecture from a notebook you're holding directly in front of your face... we want to hear it and celebrate it! But we want to hear what <em>you</em> want to say, not what the capitalist theft machine <em>thinks</em> you want to say.</p>
+    </div>
+    <div class="about-photo" role="img" aria-label="A shelf of glassware and vases"></div>
+    ${darkFooterHtml()}
+  </div>`;
+}
+
+async function renderReserve() {
+  const events = upcomingEvents();
+  const noticeHtml = STATE.notice ? `<div class="notice notice-${STATE.notice.type}">${escapeHtml(STATE.notice.text)}</div>` : '';
+
+  const shell = (innerHtml) => `
+  <div class="home-view reserve-view">
+    <div class="sess-header">${darkNavHtml('reserve', { onFlatBg: true })}</div>
+    <h1 class="sess-title">Session schedule</h1>
+    ${innerHtml}
+    ${darkFooterHtml()}
+  </div>`;
+
+  if (!events.length) {
+    return shell(`
+      ${noticeHtml ? `<div class="sess-list">${noticeHtml}</div>` : ''}
+      <div class="sess-empty">No sessions are open for reservations right now. Check back soon.</div>
+    `);
+  }
+
+  function buildAction(ev, spotsLeft, full, rsvpClosed, waitlistCount) {
+    if (rsvpClosed) return '<div class="home-session-note">RSVP is now closed.</div>';
+    if (!full) return `<button class="home-btn" data-action="open-reserve-form" data-event-id="${ev.id}">${ev.require_confirmation ? 'Request a seat' : 'Reserve'}</button>`;
+    return `<button class="home-btn-outline" data-action="open-reserve-form" data-event-id="${ev.id + '-waitlist'}">Waitlist${waitlistCount > 0 ? ' ('+waitlistCount+')' : ''}</button>`;
+  }
+
+  const [first, ...rest] = events;
+  const allStats = await Promise.all(events.map(ev => getEventStats(ev)));
+
+  const fStats = allStats[0];
+  const { spotsLeft: fSpotsLeft, cap: fCap, rsvpClosed: fRsvpClosed, full: fFull, waitlistCount: fWaitlistCount } = fStats;
+
+  const nextSessionHtml = `
+  <div class="sess-next">
+    <div class="sess-next-img" role="img" aria-label="Guests gathered around a table"></div>
+    <div class="sess-next-copy">
+     <div class="sess-next-inner">
+      <div class="home-eyebrow" style="margin-bottom:0;">NEXT SESSION</div>
+      ${sessionCardHtml(first, { spotsLeft: fSpotsLeft, cap: fCap }, buildAction(first, fSpotsLeft, fFull, fRsvpClosed, fWaitlistCount))}
+     </div>
+    </div>
+  </div>`;
+
+  let rowsHtml = '';
+  for (const [i, ev] of rest.entries()) {
+    const { spotsLeft, cap, rsvpClosed, full, waitlistCount } = allStats[i + 1];
+
+    rowsHtml += `
+    <div class="sess-row">
+      <div class="sess-row-top">
+        <div class="sess-row-info">
+          <div class="sess-row-date">${fmtDate(ev.date)}${ev.time ? ' · '+fmtTime(ev.time) : ''}</div>
+          <div class="sess-row-name">${ev.label ? escapeHtml(ev.label) : 'Café Gestalt session'}</div>
+        </div>
+        <div class="sess-row-action">
+          <div class="sess-row-seats">${spotsLeft} of ${cap} seats available</div>
+          ${buildAction(ev, spotsLeft, full, rsvpClosed, waitlistCount)}
+        </div>
+      </div>
+      ${ev.notes ? `<div class="home-session-notes" style="margin-top:10px;">${escapeHtml(ev.notes)}</div>` : ''}
+    </div>`;
+  }
+
+  return shell(`
+    ${noticeHtml ? `<div class="sess-list" style="margin-bottom:0;">${noticeHtml}</div>` : ''}
+    ${nextSessionHtml}
+    ${rest.length ? `<div class="sess-list">${rowsHtml}</div>` : ''}
+  `);
+}
+
+async function renderReserveForm() {
+  const targetId = STATE.openReserveFormFor;
+  const isWaitlist = typeof targetId === 'string' && targetId.endsWith('-waitlist');
+  const eventId = isWaitlist ? targetId.slice(0, -('-waitlist'.length)) : targetId;
+  const ev = eventId ? STATE.events.find(e => e.id === eventId) : null;
+  const requiresConfirmation = !!(ev && ev.require_confirmation);
+  const reserveTitle = requiresConfirmation ? 'Request your seat' : 'Reserve your seat';
+
+  const shell = (innerHtml) => `
+  <div class="home-view">
+    <div class="sess-header">${darkNavHtml('reserve', { onFlatBg: true })}</div>
+    ${innerHtml}
+    ${darkFooterHtml()}
+  </div>`;
+
+  const backBtn = `<button class="sess-back-btn" data-nav="reserve" aria-label="Back to Upcoming sessions">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+  </button>`;
+  const titleRow = (text) => `<div class="sess-form-header">${backBtn}<h1 class="sess-title">${text}</h1></div>`;
+
+  if (!ev) {
+    return shell(`
+      ${titleRow('Session not found')}
+      <div class="sess-form-wrap">
+        <div class="sess-form-note">This session is no longer available. <span data-nav="reserve" role="link" tabindex="0" style="text-decoration:underline;cursor:pointer;">Back to Upcoming sessions</span></div>
+      </div>
+    `);
+  }
+
+  const { spotsLeft, cap, rsvpClosed, full } = await getEventStats(ev);
+  const cardHtml = sessionCardHtml(ev, { spotsLeft, cap }, '');
+
+  if (rsvpClosed || (isWaitlist ? !full : full)) {
+    return shell(`
+      ${titleRow(isWaitlist ? 'Join the waitlist' : reserveTitle)}
+      <div class="sess-form-wrap">
+        ${cardHtml}
+        <div class="sess-form-note">${rsvpClosed ? 'RSVP is now closed for this session.' : (isWaitlist ? 'A seat just opened up — refresh Upcoming sessions to reserve it.' : 'This session just filled up. Please check Upcoming sessions for waitlist options.')} <span data-nav="reserve" role="link" tabindex="0" style="text-decoration:underline;cursor:pointer;">Back to Upcoming sessions</span></div>
+      </div>
+    `);
+  }
+
+  let formHtml;
+  if (!isWaitlist) {
+    let options = '';
+    for (let i = 1; i <= Math.min(spotsLeft, 8); i++)
+      options += `<option value="${i}">${i} ${i===1?'seat':'seats'}</option>`;
+    formHtml = `
+    <div class="form-panel-dark">
+      <form data-form="reserve" data-event-id="${ev.id}" novalidate>
+        <div class="field"><label>Name</label><input type="text" name="name"/></div>
+        <div class="field"><label>Email</label><input type="email" name="email"/>
+          <div class="field-hint">The address of Café Gestalt will be included with your reservation confirmation, so make sure this is an email that works!</div></div>
+        <div class="field"><label>Party size</label><select name="partySize">${options}</select>
+          <div class="field-hint">Only ${spotsLeft} seat${spotsLeft===1?'':'s'} left.</div></div>
+        <div class="field">
+          <label>Dietary needs</label>
+          <label style="display:flex;align-items:center;gap:8px;font-family:'Source Serif 4',serif;text-transform:none;letter-spacing:0;font-size:.95rem;opacity:1;margin-bottom:8px;">
+            <input type="checkbox" name="noSpecialDiet" value="yes" style="width:auto;" data-action="toggle-diet-field"/> No special dietary needs
+          </label>
+          <textarea name="dietaryNeeds" placeholder="Please describe any dietary needs, allergies, or intolerances for your party"></textarea>
+        </div>
+        <div class="field"><label>Notes (optional)</label><textarea name="notes" placeholder="Thoughts, comments, jokes, or questions"></textarea></div>
+        <div class="form-actions-right">
+          <button class="home-btn-outline" type="button" data-action="cancel-reserve-form">Cancel</button>
+          <button class="home-btn" type="submit">${requiresConfirmation ? 'Submit request' : 'Confirm reservation'}</button>
+        </div>
+      </form>
+    </div>`;
+  } else {
+    formHtml = `
+    <div class="form-panel-dark">
+      <p style="margin:0 0 12px;font-size:.92rem;">This session is full. Add your name to the waitlist — if a seat opens up and there's more than ${WAITLIST_CLAIM_CUTOFF_HOURS} hours until the session, we'll email you first.</p>
+      <form data-form="waitlist" data-event-id="${ev.id}" novalidate>
+        <div class="field"><label>Name</label><input type="text" name="name"/></div>
+        <div class="field"><label>Email</label><input type="email" name="email"/></div>
+        <div class="field"><label>Notes (optional)</label><textarea name="notes" placeholder="e.g. flexibility on party size"></textarea></div>
+        <div class="form-actions-right">
+          <button class="home-btn-outline" type="button" data-action="cancel-reserve-form">Cancel</button>
+          <button class="home-btn" type="submit">Join waitlist</button>
+        </div>
+      </form>
+    </div>`;
+  }
+
+  return shell(`
+    ${titleRow(isWaitlist ? 'Join the waitlist' : reserveTitle)}
+    <div class="sess-form-wrap">
+      ${cardHtml}
+      <div class="sess-form-note">Please note that Café Gestalt is not wheelchair accessible.</div>
+      ${formHtml}
+    </div>
+  `);
+}
+
+async function renderCancel() {
+  const shell = (innerHtml) => `
+  <div class="home-view">
+    <div class="sess-header">${darkNavHtml('cancel', { onFlatBg: true })}</div>
+    <h1 class="sess-title">Cancel reservation</h1>
+    <div class="sess-form-wrap">${innerHtml}</div>
+    ${darkFooterHtml()}
+  </div>`;
+
+  if (!STATE.cancelToken) return shell('<div class="field-hint">No cancellation token found.</div>');
+  let r;
+  try {
+    r = await supaFetch('rpc/get_reservation_by_token', { method:'POST', body:{ p_token: STATE.cancelToken } });
+  } catch (e) {
+    return shell('<div class="notice notice-error">Could not look up your reservation. Please try again.</div>');
+  }
+  if (!r) return shell('<div class="sess-row">This reservation has already been cancelled or the link is invalid.</div>');
+  const ev = STATE.events.find(e => e.id === r.event_id);
+  const eventDate = ev ? ev.date : '';
+  const eventLabel = ev ? ev.label : '';
+  const past = eventDate && !isFuture(eventDate);
+
+  if (past) {
+    return shell('<div class="sess-row">This session has already taken place — nothing to cancel.</div>');
+  }
+
+  let noticeHtml = STATE.notice ? `<div class="notice notice-${STATE.notice.type}">${escapeHtml(STATE.notice.text)}</div>` : '';
+  return shell(`
+    ${noticeHtml}
+    <div class="sess-row">
+      <p style="margin-top:0;">You're about to cancel the following reservation:</p>
+      <div style="background:rgba(240,234,216,.08);border:1px solid rgba(240,234,216,.25);border-radius:4px;padding:14px;margin-bottom:16px;">
+        <div style="font-weight:700;">${escapeHtml(r.name)}</div>
+        <div class="field-hint">${fmtDate(eventDate)}${eventLabel ? ' — '+escapeHtml(eventLabel) : ''} · ${r.party_size} seat${r.party_size===1?'':'s'}</div>
+      </div>
+      <p style="font-size:.9rem;opacity:.75;">Once cancelled, your seat will be released and the next person on the waitlist (if any) will be notified.</p>
+      <form data-form="do-cancel" data-event-id="${r.event_id}" data-event-date="${eventDate}" data-event-label="${escapeHtml(eventLabel||'')}">
+        <div class="button-row">
+          <button class="home-btn" type="submit" style="background:#a85c48;color:#f0ead8;">Confirm cancellation</button>
+          <button class="home-btn-outline" type="button" data-nav="home">Keep my seat</button>
+        </div>
+      </form>
+    </div>`);
+}
+
+async function renderClaim() {
+  const shell = (innerHtml) => `
+  <div class="home-view">
+    <div class="sess-header">${darkNavHtml('claim', { onFlatBg: true })}</div>
+    <h1 class="sess-title">Claim your seat</h1>
+    <div class="sess-form-wrap">${innerHtml}</div>
+    ${darkFooterHtml()}
+  </div>`;
+
+  if (!STATE.claimToken) return shell('<div class="field-hint">No claim token found.</div>');
+  let w;
+  try {
+    w = await supaFetch('rpc/get_waitlist_by_token', { method:'POST', body:{ p_token: STATE.claimToken } });
+  } catch (e) {
+    return shell('<div class="notice notice-error">Could not look up your waitlist entry. Please try again.</div>');
+  }
+  if (!w) return shell('<div class="sess-row">This link is invalid or has already been used.</div>');
+
+  const ev = STATE.events.find(e => e.id === w.event_id);
+  const eventDate = ev ? ev.date : '';
+  const eventLabel = ev ? ev.label : '';
+
+  if (w.claimed) {
+    return shell(`<div class="sess-row">You've already claimed your seat for ${fmtDate(eventDate)}. See you there!</div>`);
+  }
+
+  if (w.declined) {
+    return shell('<div class="sess-row">This offer has already been declined or expired, and the seat was offered to the next person on the waitlist.</div>');
+  }
+
+  if (w.notified && w.notified_at && (Date.now() - new Date(w.notified_at).getTime()) > WAITLIST_RESPONSE_WINDOW_HOURS * 3600 * 1000) {
+    await supaFetch('rpc/decline_waitlist_by_token', { method:'POST', body:{ p_token: STATE.claimToken } });
+    if (ev) { await advanceWaitlist(ev.id, ev.date, ev.label); invalidateReserveStats(); }
+    return shell(`<div class="sess-row">Sorry — this offer expired after ${WAITLIST_RESPONSE_WINDOW_HOURS} hours with no response, so we've offered the seat to the next person on the waitlist.</div>`);
+  }
+
+  if (hoursUntil(eventDate) < WAITLIST_CLAIM_CUTOFF_HOURS) {
+    return shell(`<div class="sess-row">Sorry — the claim window for this session has closed (less than ${WAITLIST_CLAIM_CUTOFF_HOURS} hours to go).</div>`);
+  }
+
+  const { reserved_count } = await fetchEventStats(w.event_id);
+  const cap = ev ? parseInt(ev.capacity)||0 : 0;
+  if (reserved_count >= cap) {
+    return shell('<div class="sess-row">Sorry — the seat was just taken by someone else. We\'ll be in touch if another opens up.</div>');
+  }
+
+  let noticeHtml = STATE.notice ? `<div class="notice notice-${STATE.notice.type}">${escapeHtml(STATE.notice.text)}</div>` : '';
+  return shell(`
+    ${noticeHtml}
+    <div class="sess-row">
+      <p style="margin-top:0;">A seat is available for:</p>
+      <div style="background:rgba(240,234,216,.08);border:1px solid rgba(240,234,216,.25);border-radius:4px;padding:14px;margin-bottom:16px;">
+        <div style="font-weight:700;">${fmtDate(eventDate)}${eventLabel ? ' — '+escapeHtml(eventLabel) : ''}</div>
+        <div class="field-hint">${escapeHtml(w.name)} · ${w.party_size} seat${w.party_size===1?'':'s'}</div>
+      </div>
+      <form data-form="do-claim" data-event-id="${w.event_id}" data-event-date="${eventDate}" data-event-time="${(ev && ev.time) || ''}" data-event-label="${escapeHtml(eventLabel||'')}">
+        <button class="home-btn" type="submit">Confirm — claim my seat</button>
+      </form>
+    </div>`);
+}
+
+async function renderDeclineWaitlist() {
+  const shell = (innerHtml) => `
+  <div class="home-view">
+    <div class="sess-header">${darkNavHtml('decline', { onFlatBg: true })}</div>
+    <h1 class="sess-title">Decline seat</h1>
+    <div class="sess-form-wrap">${innerHtml}</div>
+    ${darkFooterHtml()}
+  </div>`;
+
+  if (!STATE.declineToken) return shell('<div class="field-hint">No token found.</div>');
+  let w;
+  try {
+    w = await supaFetch('rpc/get_waitlist_by_token', { method:'POST', body:{ p_token: STATE.declineToken } });
+  } catch (e) {
+    return shell('<div class="notice notice-error">Could not look up your waitlist entry. Please try again.</div>');
+  }
+  if (!w) return shell('<div class="sess-row">This link is invalid or has already been used.</div>');
+
+  const ev = STATE.events.find(e => e.id === w.event_id);
+  const eventDate = ev ? ev.date : '';
+  const eventLabel = ev ? ev.label : '';
+
+  if (w.claimed) {
+    return shell(`<div class="sess-row">You've already claimed this seat for ${fmtDate(eventDate)} — see you there!</div>`);
+  }
+
+  if (w.declined) {
+    return shell('<div class="sess-row">You\'ve already declined this offer, or it expired. Thanks for letting us know.</div>');
+  }
+
+  let noticeHtml = STATE.notice ? `<div class="notice notice-${STATE.notice.type}">${escapeHtml(STATE.notice.text)}</div>` : '';
+  return shell(`
+    ${noticeHtml}
+    <div class="sess-row">
+      <p style="margin-top:0;">A seat was offered to you for:</p>
+      <div style="background:rgba(240,234,216,.08);border:1px solid rgba(240,234,216,.25);border-radius:4px;padding:14px;margin-bottom:16px;">
+        <div style="font-weight:700;">${fmtDate(eventDate)}${eventLabel ? ' — '+escapeHtml(eventLabel) : ''}</div>
+        <div class="field-hint">${escapeHtml(w.name)} · ${w.party_size} seat${w.party_size===1?'':'s'}</div>
+      </div>
+      <p style="font-size:.9rem;opacity:.75;">If you decline, we'll offer the seat to the next person on the waitlist right away.</p>
+      <form data-form="do-decline-waitlist" data-event-id="${w.event_id}" data-event-date="${eventDate}" data-event-label="${escapeHtml(eventLabel||'')}">
+        <button class="home-btn-outline" type="submit">No thanks, skip me</button>
+      </form>
+    </div>`);
+}
+
+const TALK_PICKER = {
+  openMonths: new Set(),
+  selectedDays: new Set()
+};
+let TALK_MODE = 'talk';
+
+let TALK_DRAFT = { name:'', email:'', topic:'', description:'', notes:'' };
+function captureTalkDraft() {
+  const form = document.querySelector('form[data-form="talk"], form[data-form="theme"]');
+  if (!form) return;
+  const fd = new FormData(form);
+  TALK_DRAFT = { name:fd.get('name')||'', email:fd.get('email')||'', topic:fd.get('topic')||'', description:fd.get('description')||'', notes:fd.get('notes')||'' };
+}
+
+function pickerMonthOptions() {
+  const options = [];
+  const now = new Date();
+  for (let i = 0; i < 12; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth() + i, 1);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    const label = d.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+    options.push({ key, label });
+  }
+  return options;
+}
+
+function renderMonthGrid(yearMonth) {
+  const [year, month] = yearMonth.split('-').map(Number);
+  const firstDay = new Date(year, month - 1, 1).getDay();
+  const daysInMonth = new Date(year, month, 0).getDate();
+  const todayStr = todayISO();
+
+  let grid = '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:10px;">';
+  ['Su','Mo','Tu','We','Th','Fr','Sa'].forEach(d => {
+    grid += `<div style="font-family:'IBM Plex Mono',monospace;font-size:.68rem;text-align:center;opacity:.5;padding:2px 0;">${d}</div>`;
+  });
+  for (let i = 0; i < firstDay; i++) grid += '<div></div>';
+  for (let day = 1; day <= daysInMonth; day++) {
+    const iso = `${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const isPast = iso < todayStr;
+    const selected = TALK_PICKER.selectedDays.has(iso);
+    const bg = selected ? '#e4d9c0' : 'rgba(240,234,216,.06)';
+    const color = selected ? '#1b1b13' : '#f0ead8';
+    const opacity = isPast ? '.35' : '1';
+    const cursor = isPast ? 'default' : 'pointer';
+    grid += `<div
+      data-action="pick-day" data-iso="${iso}" data-past="${isPast}"
+      style="text-align:center;padding:5px 2px;border-radius:3px;font-size:.88rem;
+             background:${bg};color:${color};opacity:${opacity};cursor:${cursor};
+             border:1px solid ${selected ? '#e4d9c0' : 'rgba(240,234,216,.25)'};
+             font-weight:${selected?'700':'400'};"
+    >${day}</div>`;
+  }
+  grid += '</div>';
+
+  const monthSelections = [...TALK_PICKER.selectedDays]
+    .filter(d => d.startsWith(yearMonth))
+    .map(d => new Date(d + 'T00:00:00').getDate())
+    .sort((a,b) => a-b);
+  if (monthSelections.length) {
+    grid += `<div style="font-family:'IBM Plex Mono',monospace;font-size:.75rem;margin-top:8px;color:#e4d9c0;">Selected: ${monthSelections.join(', ')}</div>`;
+  }
+  return grid;
+}
+
+function renderCalendarPicker(label = 'Which dates could you present?') {
+  const months = pickerMonthOptions();
+  const totalSelected = TALK_PICKER.selectedDays.size;
+
+  let html = label
+    ? `<div class="field"><label>${label}</label>`
+    : `<div class="field">`;
+  if (label) html += '<div class="field-hint" style="margin-bottom:10px;">Open a month, then select days that work for you. You can open multiple months.</div>';
+
+  months.forEach(({ key, label }) => {
+    const isOpen = TALK_PICKER.openMonths.has(key);
+    const countInMonth = [...TALK_PICKER.selectedDays].filter(d => d.startsWith(key)).length;
+    const badge = countInMonth > 0 ? ` <span style="font-family:'IBM Plex Mono',monospace;font-size:.7rem;background:#e4d9c0;color:#1b1b13;padding:1px 6px;border-radius:10px;margin-left:6px;">${countInMonth}</span>` : '';
+
+    html += `<div style="border:1px solid rgba(240,234,216,.25);border-radius:4px;margin-bottom:6px;overflow:hidden;">
+      <button type="button" data-action="toggle-month" data-month="${key}"
+        style="width:100%;text-align:left;background:${isOpen?'rgba(240,234,216,.12)':'rgba(240,234,216,.06)'};
+               color:#f0ead8;border:none;padding:10px 12px;font-size:.95rem;cursor:pointer;
+               display:flex;justify-content:space-between;align-items:center;">
+        <span>${label}${badge}</span>
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:.8rem;opacity:.6;">${isOpen ? '▲ close' : '▼ open'}</span>
+      </button>
+      ${isOpen ? '<div style="padding:10px 12px 14px;">' + renderMonthGrid(key) + '</div>' : ''}
+    </div>`;
+  });
+
+  if (totalSelected > 0) {
+    const sorted = [...TALK_PICKER.selectedDays].sort();
+    html += `<div style="margin-top:8px;padding:10px 12px;background:rgba(228,217,192,.12);border:1px solid #e4d9c0;border-radius:4px;font-size:.88rem;color:#f0ead8;">
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:.75rem;opacity:.7;">ALL SELECTED DATES</span><br/>
+      ${sorted.map(d => fmtDate(d)).join(' · ')}
+    </div>`;
+  }
+
+  html += '</div>';
+  return html;
+}
+
+const TALK_FORM_CONFIG = {
+  talk: {
+    intro: `<p style="margin:0 0 16px;">Have an idea worth sharing over coffee? Want to lead a workshop in a skill you know? Tell us about it — we'll follow up to confirm a date.</p>
+      <p style="margin:0 0 16px;">As a guideline, talks and presentations can be anywhere from 20-40 minutes long, workshops up to an hour. Got something different in mind? Mention it in the notes and we'll work it out together.</p>`,
+    topicLabel: 'Talk or workshop topic / title',
+    topicPlaceholder: '',
+    descriptionPlaceholder: "What's the talk about? Who is it for?",
+    notesPlaceholder: 'Format needs, length, anything else we should know',
+    showCalendar: true,
+    submitLabel: 'Submit proposal'
+  },
+  theme: {
+    intro: `<p style="margin:0 0 16px;">Have an idea for a session theme — a book club, a craft day, a screening? Tell us what you have in mind.</p>`,
+    topicLabel: 'Theme idea',
+    topicPlaceholder: 'e.g. Silent book club, Natural dyeing workshop',
+    descriptionPlaceholder: 'What would this session look like?',
+    notesPlaceholder: 'Anything else we should know',
+    showCalendar: false,
+    submitLabel: 'Submit idea'
+  }
+};
+
+function talkOrThemeFormHtml(mode) {
+  const cfg = TALK_FORM_CONFIG[mode];
+  const submitNoticeHtml = STATE.notice ? `<div style="margin-top:16px;text-align:right;color:#6FAE82;font-size:.92rem;">${escapeHtml(STATE.notice.text)}</div>` : '';
+  return `
+      ${cfg.intro}
+      <form data-form="${mode}" novalidate>
+        <div class="field"><label>Name</label><input type="text" name="name" value="${escapeHtml(TALK_DRAFT.name)}"/></div>
+        <div class="field"><label>Email</label><input type="email" name="email" value="${escapeHtml(TALK_DRAFT.email)}"/></div>
+        <div class="field"><label>${cfg.topicLabel}</label><input type="text" name="topic" maxlength="40"${cfg.topicPlaceholder ? ` placeholder="${cfg.topicPlaceholder}"` : ''} value="${escapeHtml(TALK_DRAFT.topic)}"/>${charCountHint(TALK_DRAFT.topic, 40)}</div>
+        <div class="field"><label>Description</label><textarea name="description" maxlength="250" placeholder="${cfg.descriptionPlaceholder}">${escapeHtml(TALK_DRAFT.description)}</textarea>${charCountHint(TALK_DRAFT.description, 250)}</div>
+        <div class="field"><label>Other notes (optional)</label><textarea name="notes" maxlength="250" placeholder="${cfg.notesPlaceholder}">${escapeHtml(TALK_DRAFT.notes)}</textarea>${charCountHint(TALK_DRAFT.notes, 250)}</div>
+        ${cfg.showCalendar ? renderCalendarPicker() : ''}
+        <div class="form-actions-right"><button class="home-btn" type="submit">${cfg.submitLabel}</button></div>
+        ${submitNoticeHtml}
+      </form>`;
+}
+
+async function renderTalk() {
+  const modeBtn = (mode, label) => `<button type="button" class="${TALK_MODE===mode ? 'home-btn' : 'home-btn-outline'}" data-action="set-talk-mode" data-mode="${mode}">${label}</button>`;
+  const tabs = `<div class="talk-tabs">${modeBtn('talk', 'Give a talk')}${modeBtn('theme', 'Suggest a theme')}</div>`;
+
+  return `
+  <div class="home-view">
+    <div class="sess-header">${darkNavHtml('talk', { onFlatBg: true })}</div>
+    <h1 class="sess-title">Get involved</h1>
+    <div class="talk-panel">
+      ${tabs}
+      <div class="form-panel-dark">
+        ${talkOrThemeFormHtml(TALK_MODE)}
+      </div>
+    </div>
+    ${darkFooterHtml()}
+  </div>`;
+}
+
+let ADMIN_TAB = 'overview';
+let CREATE_EVENT_PREFILL = null;
+
+async function renderAdmin() {
+  const shell = (innerHtml) => `
+  <div class="home-view">
+    <div class="sess-header">${darkNavHtml('admin', { onFlatBg: true })}</div>
+    <h1 class="sess-title">Admin</h1>
+    ${innerHtml}
+    ${darkFooterHtml()}
+  </div>`;
+
+  if (!STATE.adminUnlocked) {
+    const hasPasscode = await adminPasscodeStatus();
+    if (!hasPasscode) return shell(`
+      <div class="sess-form-wrap">
+        <p class="sess-form-note">No admin passcode set yet. Choose one now.</p>
+        <div class="form-panel-dark">
+          <form data-form="set-passcode">
+            <div class="field"><label>Choose a passcode</label><input type="text" name="passcode" required minlength="4"/></div>
+            <button class="home-btn" type="submit">Set passcode</button>
+          </form>
+        </div>
+      </div>`);
+    return shell(`
+      <div class="sess-form-wrap">
+        <p class="sess-form-note">Enter the admin passcode to manage sessions, reservations, and talk proposals.</p>
+        ${STATE.notice ? `<div class="notice notice-${STATE.notice.type}">${escapeHtml(STATE.notice.text)}</div>` : ''}
+        <div class="form-panel-dark">
+          <form data-form="unlock-admin">
+            <div class="field"><label>Passcode</label><input type="password" name="passcode" required/></div>
+            <button class="home-btn" type="submit">Unlock</button>
+          </form>
+        </div>
+      </div>`);
+  }
+
+  if (!STATE.talksLoaded) {
+    STATE.talks = await loadAllTalks();
+    STATE.talksLoaded = true;
+  }
+  const upEvents = upcomingEvents();
+  const pending = STATE.talks.filter(t => t.status === 'pending').length;
+  let subnav = ['overview','cafe info','sessions','talks'].map(tab =>
+    `<button type="button" class="${ADMIN_TAB===tab?'home-btn':'home-btn-outline'}" data-action="admin-tab" data-tab="${tab}">${tab}</button>`).join('');
+
+  let body = '';
+  if (ADMIN_TAB === 'overview') body = renderAdminOverview(upEvents, pending);
+  else if (ADMIN_TAB === 'cafe info') body = renderAdminCafeInfo();
+  else if (ADMIN_TAB === 'sessions') body = await renderAdminSessions();
+  else if (ADMIN_TAB === 'talks') body = renderAdminTalks();
+
+  return shell(`
+    <div style="width:calc(100% - (var(--page-inset) * 2));max-width:900px;margin:40px auto 0;">
+      <div style="display:flex;justify-content:flex-end;margin-bottom:16px;">
+        <button class="home-btn-outline btn-small" data-action="lock-admin">Lock</button>
+      </div>
+      ${STATE.notice ? `<div class="notice notice-${STATE.notice.type}">${escapeHtml(STATE.notice.text)}</div>` : ''}
+      <div class="talk-tabs">${subnav}</div>
+      ${body}
+    </div>`);
+}
+
+function renderAdminOverview(upEvents, pending) {
+  return `
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;">
+      <div class="sess-row"><div class="mono" style="opacity:.6;font-size:.78rem;">UPCOMING SESSIONS</div><div style="font-size:1.8rem;font-weight:700;">${upEvents.length}</div></div>
+      <div class="sess-row"><div class="mono" style="opacity:.6;font-size:.78rem;">PENDING TALK PROPOSALS</div><div style="font-size:1.8rem;font-weight:700;">${pending}</div></div>
+      <div class="sess-row"><div class="mono" style="opacity:.6;font-size:.78rem;">TOTAL SESSIONS EVER</div><div style="font-size:1.8rem;font-weight:700;">${STATE.events.length}</div></div>
+    </div>
+    <p class="field-hint" style="margin-top:16px;">Use "cafe info" to edit your About text, "sessions" to create sessions and manage reservations, and "talks" to review proposals.</p>`;
+}
+
+function renderAdminCafeInfo() {
+  const info = STATE.cafeInfo;
+  return `
+    <div class="form-panel-dark">
+      <form data-form="cafe-info">
+        <div class="field"><label>Cafe name</label><input type="text" name="name" value="${escapeHtml(info.name)}" required/></div>
+        <div class="field"><label>Tagline</label><input type="text" name="tagline" value="${escapeHtml(info.tagline)}" required/></div>
+        <div class="field"><label>About</label><textarea name="about" required>${escapeHtml(info.about)}</textarea></div>
+        <div class="field"><label>How it works</label><textarea name="how_it_works" style="min-height:120px;">${escapeHtml(info.how_it_works||'')}</textarea><div class="field-hint">Separate paragraphs with a blank line.</div></div>
+        <div class="field"><label>Hours note</label><input type="text" name="hours" value="${escapeHtml(info.hours)}"/></div>
+        <button class="home-btn" type="submit">Save</button>
+      </form>
+    </div>`;
+}
+
+async function renderAdminSessions() {
+  const info = STATE.cafeInfo;
+  let settingsCard = `
+    <div class="form-panel-dark" style="margin-top:0;margin-bottom:16px;">
+      <form data-form="reservation-settings">
+        <div class="field" style="margin-bottom:0;">
+          <label style="display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-size:.95rem;">
+            <input type="checkbox" name="requireConfirmation" value="yes" style="width:auto;" ${info.require_confirmation ? 'checked' : ''}/> Require confirmation by default for new sessions
+          </label>
+          <div class="field-hint">Sets the starting value of "Require confirmation" when you create a new session below — each session can still be switched individually.</div>
+        </div>
+        <button class="home-btn btn-small" type="submit" style="margin-top:12px;">Save</button>
+      </form>
+    </div>`;
+
+  const prefill = CREATE_EVENT_PREFILL || {};
+  let createForm = `
+    <div class="form-panel-dark" style="margin-top:0;margin-bottom:16px;">
+      <div style="font-weight:600;margin-bottom:10px;">Create a new session</div>
+      ${prefill.fromTalkId ? `<div class="field-hint" style="margin-bottom:10px;">Pre-filled from a talk/theme suggestion — review before creating.</div>` : ''}
+      <form data-form="create-event"${prefill.fromTalkId ? ` data-from-talk-id="${prefill.fromTalkId}"` : ''}>
+        <div class="form-grid-2col">
+          <div class="field"><label>Date</label><input type="date" name="date" value="${prefill.date||''}" required/></div>
+          <div class="field"><label>Time</label><input type="time" name="time" required/></div>
+          <div class="field"><label>RSVP-by date</label><input type="date" name="rsvpBy" required/></div>
+          <div class="field"><label>Seat capacity</label><input type="number" name="capacity" min="1" value="10" required/></div>
+          <div class="field"><label>Theme / label (optional)</label><input type="text" name="label" value="${escapeHtml(prefill.label||'')}" placeholder="e.g. Talk: The physics of coffee"/></div>
+          <div class="field"><label>Presenter (optional)</label><input type="text" name="presenter" value="${escapeHtml(prefill.presenter||'')}" placeholder="e.g. Elvira Kim"/></div>
+        </div>
+        <div class="field"><label>Notes shown to guests (optional)</label><textarea name="notes" maxlength="250" placeholder="e.g. we'll be seated in two small clusters of 5">${escapeHtml(prefill.notes||'')}</textarea>${charCountHint(prefill.notes, 250)}</div>
+        <div class="field">
+          <label style="display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-size:.95rem;">
+            <input type="checkbox" name="requireConfirmation" value="yes" style="width:auto;" ${info.require_confirmation ? 'checked' : ''}/> Require confirmation before this session's reservations are booked
+          </label>
+          <div class="field-hint">When on, seats for this session aren't booked instantly — requests land under this session for you to confirm or decline, and guests get an email either way.</div>
+        </div>
+        <button class="home-btn" type="submit">Create session</button>
+      </form>
+    </div>`;
+
+  let sessionsHtml = '';
+  let pastDividerShown = false;
+  const allSorted = [
+    ...STATE.events.filter(e => isFuture(e.date)).sort((a,b) => a.date.localeCompare(b.date)),
+    ...STATE.events.filter(e => !isFuture(e.date)).sort((a,b) => b.date.localeCompare(a.date)),
+  ];
+  const perEvent = await Promise.all(allSorted.map(async ev => {
+    const [res, wl] = await Promise.all([
+      adminListReservations(ev.id),
+      advanceWaitlist(ev.id, ev.date, ev.label).then(() => adminListWaitlist(ev.id)),
+    ]);
+    return { res, wl };
+  }));
+  for (const [i, ev] of allSorted.entries()) {
+    const { res, wl } = perEvent[i];
+    if (!pastDividerShown && !isFuture(ev.date)) {
+      sessionsHtml += `<div style="margin:28px 0 16px;padding-top:16px;border-top:1px solid rgba(240,234,216,.25);"><div class="mono" style="font-size:.75rem;opacity:.6;text-transform:uppercase;letter-spacing:.05em;">Past sessions</div></div>`;
+      pastDividerShown = true;
+    }
+    const rc = reservedCount(res);
+    const isEditing = STATE.openEditEventFor === ev.id;
+
+    const confirmedRes = res.filter(r => (r.status||'confirmed') === 'confirmed');
+    const pendingRes = res.filter(r => r.status === 'pending');
+
+    const rows = confirmedRes.map(r => `
+      <tr>
+        <td>${escapeHtml(r.name)}</td><td>${escapeHtml(r.email)}</td>
+        <td>${r.party_size}</td><td>${escapeHtml(r.dietary_needs||'')}</td><td>${escapeHtml(r.notes||'')}</td>
+        <td style="width:1%;text-align:right;white-space:nowrap;"><button class="home-btn-danger btn-small" data-action="delete-reservation" data-id="${r.id}" data-event-id="${ev.id}">Remove</button></td>
+      </tr>`).join('');
+
+    const pendingRows = pendingRes.map(r => `
+      <tr>
+        <td>${escapeHtml(r.name)}</td><td>${escapeHtml(r.email)}</td>
+        <td>${r.party_size}</td><td>${escapeHtml(r.dietary_needs||'')}</td><td>${escapeHtml(r.notes||'')}</td>
+        <td style="width:1%;text-align:right;white-space:nowrap;">
+          <button class="home-btn-outline btn-small" data-action="decline-reservation" data-id="${r.id}" data-event-id="${ev.id}">Decline</button>
+          <button class="home-btn btn-small" data-action="confirm-reservation" data-id="${r.id}" data-event-id="${ev.id}">Confirm</button>
+        </td>
+      </tr>`).join('');
+
+    const editForm = isEditing ? `
+      <div class="form-panel-dark" style="margin-top:14px;">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;opacity:.7;margin-bottom:12px;">Edit session</div>
+        <form data-form="edit-event" data-event-id="${ev.id}">
+          <div class="form-grid-2col">
+            <div class="field"><label>Date</label><input type="date" name="date" value="${ev.date}" required/></div>
+            <div class="field"><label>Time</label><input type="time" name="time" value="${ev.time ? ev.time.slice(0,5) : ''}" required/></div>
+            <div class="field"><label>RSVP-by date</label><input type="date" name="rsvpBy" value="${ev.rsvp_by}" required/></div>
+            <div class="field"><label>Seat capacity</label><input type="number" name="capacity" min="1" value="${ev.capacity}" required/></div>
+            <div class="field"><label>Theme / label</label><input type="text" name="label" value="${escapeHtml(ev.label||'')}"/></div>
+            <div class="field"><label>Presenter (optional)</label><input type="text" name="presenter" value="${escapeHtml(ev.presenter||'')}"/></div>
+          </div>
+          <div class="field"><label>Notes shown to guests</label><textarea name="notes" maxlength="250">${escapeHtml(ev.notes||'')}</textarea>${charCountHint(ev.notes, 250)}</div>
+          <div class="field">
+            <label style="display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-size:.95rem;">
+              <input type="checkbox" name="requireConfirmation" value="yes" style="width:auto;" ${ev.require_confirmation ? 'checked' : ''}/> Require confirmation before this session's reservations are booked
+            </label>
+            <div class="field-hint">When on, seats for this session aren't booked instantly — requests land below for you to confirm or decline, and guests get an email either way.</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="home-btn-outline" type="button" data-action="cancel-edit-event">Cancel</button>
+            <button class="home-btn" type="submit">Save changes</button>
+          </div>
+        </form>
+      </div>` : '';
+
+    sessionsHtml += `
+    <div class="sess-row" style="margin-bottom:16px;">
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center;">
+        <div>
+          <div style="font-weight:700;font-size:1.05rem;">${fmtDate(ev.date)}${ev.time ? ' · '+fmtTime(ev.time) : ''}${ev.label ? ' — '+escapeHtml(ev.label):''}</div>
+          <div class="mono" style="font-size:.8rem;opacity:.7;">RSVP by ${fmtDate(ev.rsvp_by)} · ${rc}/${ev.capacity} seats reserved${isFuture(ev.date)?'':' · past'}${ev.require_confirmation ? ' · <span style="color:#c9974f;">confirmation required</span>' : ''}</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          ${!isEditing ? `<button class="home-btn-outline btn-small" data-action="open-edit-event" data-event-id="${ev.id}">Edit</button>` : ''}
+          <button class="home-btn-danger btn-small" data-action="delete-event" data-event-id="${ev.id}">Delete</button>
+        </div>
+      </div>
+      ${editForm}
+      ${pendingRows.length ? `<div style="margin-top:14px;"><div class="mono" style="font-size:.75rem;opacity:.6;text-transform:uppercase;margin-bottom:6px;">Pending requests (${pendingRes.length})</div><div class="table-scroll"><table class="admin-table admin-table-dark"><thead><tr><th>Name</th><th>Email</th><th>Party</th><th>Dietary</th><th>Notes</th><th style="width:1%;"></th></tr></thead><tbody>${pendingRows}</tbody></table></div></div>` : ''}
+      ${confirmedRes.length ? `<div class="table-scroll" style="margin-top:14px;"><table class="admin-table admin-table-dark"><thead><tr><th>Name</th><th>Email</th><th>Party</th><th>Dietary</th><th>Notes</th><th style="width:1%;"></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="field-hint" style="margin-top:10px;">No confirmed reservations yet.</div>'}
+      ${(() => {
+        if (!wl.length) return '';
+        const wrows = wl.map(w => `<tr><td>${escapeHtml(w.name)}</td><td>${escapeHtml(w.email)}</td><td>${w.party_size}</td><td>${w.declined?'<span class=\'badge badge-pending\'>Declined/expired</span>':''} ${w.notified && !w.declined?'<span class=\'badge badge-pending\'>Notified</span>':''} ${w.claimed?'<span class=\'badge badge-approved\'>Claimed</span>':''}</td><td style="width:1%;text-align:right;white-space:nowrap;"><button class="home-btn-danger btn-small" data-action="delete-waitlist" data-id="${w.id}">Remove</button></td></tr>`).join('');
+        return `<div style="margin-top:14px;"><div class="mono" style="font-size:.75rem;opacity:.6;text-transform:uppercase;margin-bottom:6px;">Waitlist (${wl.filter(w=>!w.claimed && !w.declined).length} active)</div><div class="table-scroll"><table class="admin-table admin-table-dark"><thead><tr><th>Name</th><th>Email</th><th>Party</th><th>Status</th><th style="width:1%;"></th></tr></thead><tbody>${wrows}</tbody></table></div></div>`;
+      })()}
+    </div>`;
+  }
+  if (!sessionsHtml) sessionsHtml = '<div class="field-hint">No sessions created yet.</div>';
+  return settingsCard + createForm + sessionsHtml;
+}
+
+function renderDeclineTalkModal() {
+  const t = STATE.talks.find(x => x.id === STATE.declineTalkModalFor);
+  if (!t) return '';
+  return `
+  <div class="modal-backdrop" data-action="cancel-decline-talk">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <h3 style="font-weight:400;font-size:1.3rem;margin:0 0 6px;">Decline "${escapeHtml(t.topic)}"?</h3>
+      <p style="opacity:.75;margin:0;font-size:.92rem;">Optionally add a reason — it'll be included in the decline email sent to ${escapeHtml(t.name)}.</p>
+      <div class="form-panel-dark" style="margin-top:12px;">
+        <form data-form="decline-talk-reason" data-id="${t.id}">
+          <div class="field" style="margin-bottom:0;"><label>Reason (optional)</label><textarea name="reason" placeholder="e.g. we're fully booked through the year, or this doesn't quite fit our format"></textarea></div>
+          <div class="form-actions-right">
+            <button class="home-btn-outline" type="button" data-action="cancel-decline-talk">Cancel</button>
+            <button class="home-btn-danger" type="submit">Decline &amp; send email</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderAdminTalks() {
+  const modalHtml = renderDeclineTalkModal();
+  if (!STATE.talks.length) return '<div class="field-hint">No talk proposals yet.</div>' + modalHtml;
+  return STATE.talks.map(t => {
+    const availableLabels = (t.available_dates||[]).map(d => fmtDate(d)).filter(Boolean).join(', ') || '—';
+    const statusClass = t.status === 'approved' ? 'badge-approved' : t.status === 'declined' ? 'badge-declined' : 'badge-pending';
+    const linkedEvent = t.assigned_event_id ? STATE.events.find(e => e.id === t.assigned_event_id) : null;
+    return `
+    <div class="sess-row" style="margin-bottom:16px;">
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+        <div>
+          <div style="font-weight:700;display:flex;align-items:center;flex-wrap:wrap;gap:10px;"><span>${escapeHtml(t.topic)}</span><span class="badge ${statusClass}">${t.status}</span><span class="badge" style="background:#e4d9c0;color:#1b1b13;">${t.submission_type === 'theme' ? 'Theme idea' : 'Talk'}</span></div>
+          <div class="field-hint">${escapeHtml(t.name)} · ${escapeHtml(t.email)}</div>
+        </div>
+        <button class="home-btn-danger btn-small" data-action="delete-talk" data-id="${t.id}">Delete</button>
+      </div>
+      <p style="margin:10px 0;">${escapeHtml(t.description)}</p>
+      <div class="field-hint" style="margin-bottom:10px;">Available: ${availableLabels}${t.notes ? ' · Notes: '+escapeHtml(t.notes) : ''}</div>
+      ${linkedEvent ? `<div class="field-hint" style="margin-bottom:10px;">Linked to session: ${fmtDate(linkedEvent.date)}${linkedEvent.label ? ' — '+escapeHtml(linkedEvent.label) : ''}</div>` : ''}
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+        <button class="home-btn btn-small" data-action="create-session-from-talk" data-id="${t.id}">Create session from this</button>
+        ${t.status!=='approved' ? `<button class="home-btn-outline btn-small" data-action="approve-talk" data-id="${t.id}">Mark approved</button>` : ''}
+        ${t.status!=='declined' ? `<button class="home-btn-danger btn-small" data-action="open-decline-talk-modal" data-id="${t.id}">Decline</button>` : ''}
+      </div>
+    </div>`;
+  }).join('') + modalHtml;
+}
+
+document.addEventListener('keydown', async (e) => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const navEl = e.target.closest('[role="link"][data-nav]');
+  if (!navEl) return;
+  e.preventDefault();
+  await navigate(navEl.dataset.nav);
+});
+const CLICK_ACTIONS = {
+  'toggle-mobile-nav': async (el) => {
+    const links = document.getElementById('homeNavLinks');
+    const isOpen = links.classList.toggle('is-open');
+    el.classList.toggle('is-open', isOpen);
+    el.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+  },
+  'toggle-diet-field': async (el) => {
+    const textarea = el.closest('.field').querySelector('textarea[name="dietaryNeeds"]');
+    if (textarea) {
+      textarea.style.display = el.checked ? 'none' : '';
+      if (el.checked) textarea.value = '';
+    }
+  },
+  'set-talk-mode': async (el) => {
+    TALK_MODE = el.dataset.mode;
+    TALK_PICKER.openMonths.clear();
+    TALK_PICKER.selectedDays.clear();
+    TALK_DRAFT = { name:'', email:'', topic:'', description:'', notes:'' };
+    await render();
+  },
+  'toggle-month': async (el) => {
+    captureTalkDraft();
+    const m = el.dataset.month;
+    if (TALK_PICKER.openMonths.has(m)) TALK_PICKER.openMonths.delete(m);
+    else TALK_PICKER.openMonths.add(m);
+    await render();
+  },
+  'pick-day': async (el) => {
+    if (el.dataset.past === 'true') return;
+    captureTalkDraft();
+    const iso = el.dataset.iso;
+    if (TALK_PICKER.selectedDays.has(iso)) TALK_PICKER.selectedDays.delete(iso);
+    else TALK_PICKER.selectedDays.add(iso);
+    await render();
+  },
+  'open-reserve-form': async (el) => {
+    STATE.openReserveFormFor = el.dataset.eventId;
+    await navigate('reserveForm');
+  },
+  'cancel-reserve-form': async () => {
+    STATE.openReserveFormFor = null;
+    await navigate('reserve');
+  },
+  'admin-tab': async (el) => {
+    ADMIN_TAB = el.dataset.tab;
+    CREATE_EVENT_PREFILL = null;
+    await render();
+    window.scrollTo(0, 0);
+  },
+  'lock-admin': async () => {
+    STATE.adminUnlocked = false; STATE.talksLoaded = false; ADMIN_TOKEN = null; await render(); window.scrollTo(0, 0);
+  },
+  'open-edit-event': async (el) => {
+    STATE.openEditEventFor = el.dataset.eventId; await render();
+  },
+  'cancel-edit-event': async () => {
+    STATE.openEditEventFor = null; await render();
+  },
+  'delete-event': async (el) => {
+    if (confirm('Delete this session? All reservations for it will also be deleted.')) {
+      await deleteEvent(el.dataset.eventId);
+      STATE.events = await loadEvents();
+      invalidateReserveStats();
+      STATE.notice = { type:'success', text:'Session deleted.' }; await render();
+    }
+  },
+  'delete-reservation': async (el) => {
+    if (confirm('Remove this reservation?')) {
+      const ev = STATE.events.find(e => e.id === el.dataset.eventId);
+      await deleteReservation(el.dataset.id);
+      if (ev) await advanceWaitlist(ev.id, ev.date, ev.label);
+      invalidateReserveStats();
+      STATE.notice = { type:'success', text:'Reservation removed.' }; await render();
+    }
+  },
+  'confirm-reservation': async (el) => {
+    const ev = STATE.events.find(e => e.id === el.dataset.eventId);
+    const reservation = await updateReservationStatus(el.dataset.id, 'confirmed');
+    invalidateReserveStats();
+    if (reservation && ev) {
+      const cancelUrl = SITE_URL + '/#cancel?token=' + reservation.cancel_token;
+      await sendEmail(
+        reservation.email,
+        'Your reservation — Café Gestalt ' + fmtDate(ev.date),
+        emailReservationApproved(reservation.name, fmtDate(ev.date), ev.time, ev.label||'', cancelUrl)
+      );
+      STATE.notice = { type:'success', text:'Reservation confirmed and guest notified.' };
+    } else {
+      STATE.notice = { type:'error', text:'Could not update this reservation — check the reservations table has an UPDATE policy for the anon role in Supabase.' };
+    }
+    await render();
+  },
+  'decline-reservation': async (el) => {
+    if (confirm('Decline this request? The guest will be emailed.')) {
+      const ev = STATE.events.find(e => e.id === el.dataset.eventId);
+      const reservation = await updateReservationStatus(el.dataset.id, 'declined');
+      invalidateReserveStats();
+      if (reservation && ev) {
+        await sendEmail(
+          reservation.email,
+          'Your request — Café Gestalt ' + fmtDate(ev.date),
+          emailReservationDeclined(reservation.name, fmtDate(ev.date), ev.label||'')
+        );
+        STATE.notice = { type:'success', text:'Request declined and guest notified.' };
+      } else {
+        STATE.notice = { type:'error', text:'Could not update this reservation — check the reservations table has an UPDATE policy for the anon role in Supabase.' };
+      }
+      await render();
+    }
+  },
+  'delete-waitlist': async (el) => {
+    if (confirm('Remove this person from the waitlist?')) {
+      await deleteWaitlistEntry(el.dataset.id);
+      invalidateReserveStats();
+      STATE.notice = { type:'success', text:'Waitlist entry removed.' }; await render();
+    }
+  },
+  'delete-talk': async (el) => {
+    if (confirm('Delete this talk proposal?')) {
+      await deleteTalk(el.dataset.id);
+      STATE.talks = STATE.talks.filter(t => t.id !== el.dataset.id);
+      STATE.notice = { type:'success', text:'Talk proposal deleted.' }; await render();
+    }
+  },
+  'approve-talk': async (el) => {
+    const t = STATE.talks.find(x => x.id === el.dataset.id);
+    if (t) {
+      t.status = 'approved';
+      await updateTalk(t);
+      await sendEmail(t.email, 'Your ' + (t.submission_type === 'theme' ? 'idea' : 'talk') + ' was approved — Café Gestalt', emailTalkApproved(t.name, t.topic, t.submission_type));
+      STATE.notice = { type:'success', text:'Marked approved and submitter notified.' }; await render();
+    }
+  },
+  'open-decline-talk-modal': async (el) => {
+    STATE.declineTalkModalFor = el.dataset.id;
+    await render();
+  },
+  'cancel-decline-talk': async () => {
+    STATE.declineTalkModalFor = null;
+    await render();
+  },
+  'create-session-from-talk': async (el) => {
+    const t = STATE.talks.find(x => x.id === el.dataset.id);
+    if (t) {
+      CREATE_EVENT_PREFILL = {
+        label: t.topic,
+        presenter: t.submission_type === 'theme' ? '' : t.name,
+        notes: t.description,
+        date: (t.available_dates && t.available_dates[0]) || '',
+        fromTalkId: t.id
+      };
+      ADMIN_TAB = 'sessions';
+      await render();
+      window.scrollTo(0, 0);
+    }
+  }
+};
+
+document.addEventListener('click', async (e) => {
+  const navBtn = e.target.closest('[data-nav]');
+  if (navBtn) { await navigate(navBtn.dataset.nav); return; }
+  const actionEl = e.target.closest('[data-action]');
+  if (!actionEl) {
+    const openLinks = document.getElementById('homeNavLinks');
+    const hamburger = document.getElementById('homeHamburger');
+    if (openLinks && openLinks.classList.contains('is-open') && !e.target.closest('.home-nav')) {
+      openLinks.classList.remove('is-open');
+      hamburger.classList.remove('is-open');
+      hamburger.setAttribute('aria-expanded', 'false');
+    }
+    return;
+  }
+  const handler = CLICK_ACTIONS[actionEl.dataset.action];
+  if (handler) await handler(actionEl);
+});
+
+document.addEventListener('input', (e) => {
+  const el = e.target;
+  if (el.maxLength == null || el.maxLength < 0) return;
+  const hint = el.closest('.field')?.querySelector('.field-hint[data-max]');
+  if (hint) hint.textContent = el.value.length + '/' + el.maxLength;
+});
+
+function validateForm(form, rules) {
+  form.querySelectorAll('.field-error').forEach(el => el.remove());
+  form.querySelectorAll('.invalid').forEach(el => el.classList.remove('invalid'));
+
+  let valid = true;
+  for (const [name, checks] of Object.entries(rules)) {
+    const input = form.querySelector(`[name="${name}"]`);
+    if (!input) continue;
+    let error = null;
+    const val = input.value.trim();
+    if (checks.required && !val) {
+      error = checks.required;
+    } else if (checks.email && val && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
+      error = checks.email;
+    }
+    if (error) {
+      valid = false;
+      input.classList.add('invalid');
+      const msg = document.createElement('div');
+      msg.className = 'field-error';
+      msg.textContent = error;
+      input.closest('.field').appendChild(msg);
+    }
+  }
+  if (!valid) {
+    const first = form.querySelector('.invalid');
+    if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  return valid;
+}
+
+function confirmDuplicateBooking(seats) {
+  return new Promise(resolve => {
+    const backdrop = document.createElement('div');
+    backdrop.className = 'modal-backdrop';
+    backdrop.innerHTML = `
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="dup-booking-title" style="color:#f0ead8;">
+      <h3 id="dup-booking-title" style="font-weight:400;font-size:1.3rem;margin:0 0 10px;">You're already booked for ${seats} ${seats === 1 ? 'seat' : 'seats'}.</h3>
+      <p style="margin:0;font-size:.95rem;">Do you want to continue booking?</p>
+      <div class="form-actions-right" style="margin-top:18px;">
+        <button class="home-btn-outline" type="button" data-choice="cancel">Cancel</button>
+        <button class="home-btn" type="button" data-choice="continue">Continue booking</button>
+      </div>
+    </div>`;
+    const close = (result) => {
+      document.removeEventListener('keydown', onKey);
+      backdrop.remove();
+      resolve(result);
+    };
+    const onKey = (e) => { if (e.key === 'Escape') close(false); };
+    backdrop.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const btn = e.target.closest('[data-choice]');
+      if (btn) close(btn.dataset.choice === 'continue');
+      else if (e.target === backdrop) close(false);
+    });
+    document.addEventListener('keydown', onKey);
+    document.body.appendChild(backdrop);
+    backdrop.querySelector('[data-choice="continue"]').focus();
+  });
+}
+
+const SUBMIT_HANDLERS = {
+  reserve: async (form, fd) => {
+    const valid = validateForm(form, {
+      name:  { required: 'Please enter your name.' },
+      email: { required: 'Please enter your email.', email: 'Please enter a valid email address.' }
+    });
+    const noSpecialDiet = form.querySelector('[name="noSpecialDiet"]').checked;
+    const dietaryNeeds = (fd.get('dietaryNeeds')||'').trim();
+    if (!noSpecialDiet && !dietaryNeeds) {
+      form.querySelector('[name="dietaryNeeds"]').classList.add('invalid');
+      const existing = form.querySelector('[name="dietaryNeeds"]').closest('.field').querySelector('.field-error');
+      if (!existing) {
+        const msg = document.createElement('div');
+        msg.className = 'field-error';
+        msg.textContent = 'Please describe your dietary needs, or tick "No special dietary needs".';
+        form.querySelector('[name="dietaryNeeds"]').closest('.field').appendChild(msg);
+      }
+      return;
+    }
+    if (!valid) return;
+    const eventId = form.dataset.eventId;
+    const ev = STATE.events.find(x => x.id === eventId);
+    const partySize = parseInt(fd.get('partySize')) || 1;
+    let existingSeats = 0;
+    try {
+      const existing = await publicSubmit('check-existing', { eventId, email: fd.get('email') });
+      existingSeats = (existing && parseInt(existing.seats)) || 0;
+    } catch (e) {}
+    if (existingSeats > 0 && !(await confirmDuplicateBooking(existingSeats))) return;
+    const { reserved_count } = await fetchEventStats(eventId);
+    if (reserved_count + partySize > (parseInt(ev.capacity) || 0)) {
+      STATE.notice = { type:'error', text:'Sorry — that session just filled up. Try a smaller party or another date.' };
+    } else {
+      const requiresConfirmation = !!(ev && ev.require_confirmation);
+      try {
+        const reservation = await addReservation(eventId, {
+          name:fd.get('name'), email:fd.get('email'), partySize, notes:fd.get('notes')||'',
+          dietaryNeeds: noSpecialDiet ? 'No special dietary needs' : dietaryNeeds,
+          status: requiresConfirmation ? 'pending' : 'confirmed'
+        });
+        if (reservation && requiresConfirmation) {
+          await sendEmail(
+            fd.get('email'),
+            'Your request — Café Gestalt ' + fmtDate(ev.date),
+            emailReservationPending(fd.get('name'), fmtDate(ev.date), ev.label||'')
+          );
+          STATE.notice = { type:'success', text:"Request sent! We'll email you once it's confirmed." };
+        } else if (reservation) {
+          const cancelUrl = SITE_URL + '/#cancel?token=' + reservation.cancel_token;
+          await sendEmail(
+            fd.get('email'),
+            'Your reservation — Café Gestalt ' + fmtDate(ev.date),
+            emailConfirmation(fd.get('name'), fmtDate(ev.date), ev.time, ev.label||'', cancelUrl)
+          );
+          STATE.notice = { type:'success', text:"You're booked! Check your email for a confirmation." };
+        }
+      } catch (e) {
+        STATE.notice = { type:'error', text: e.message || 'Could not complete your reservation. Please try again.' };
+      }
+    }
+    invalidateReserveStats();
+    STATE.openReserveFormFor = null;
+    STATE.view = 'reserve'; window.location.hash = 'reserve';
+    await render();
+  },
+
+  waitlist: async (form, fd) => {
+    const valid = validateForm(form, {
+      name:  { required: 'Please enter your name.' },
+      email: { required: 'Please enter your email.', email: 'Please enter a valid email address.' }
+    });
+    if (!valid) return;
+    const eventId = form.dataset.eventId;
+    try {
+      await addToWaitlist(eventId, { name:fd.get('name'), email:fd.get('email'), partySize:1, notes:fd.get('notes')||'' });
+      STATE.notice = { type:'success', text:"You're on the waitlist. We'll email you if a seat opens up." };
+    } catch (e) {
+      STATE.notice = { type:'error', text: e.message || 'Could not join the waitlist. Please try again.' };
+    }
+    invalidateReserveStats();
+    STATE.openReserveFormFor = null;
+    STATE.view = 'reserve'; window.location.hash = 'reserve';
+    await render();
+  },
+
+  'do-cancel': async (form) => {
+    const eventId    = form.dataset.eventId;
+    const eventDate  = form.dataset.eventDate;
+    const eventLabel = form.dataset.eventLabel;
+    await supaFetch('rpc/cancel_reservation_by_token', { method:'POST', body:{ p_token: STATE.cancelToken } });
+    await advanceWaitlist(eventId, eventDate, eventLabel);
+    invalidateReserveStats();
+    STATE.cancelToken = null;
+    STATE.view = 'home';
+    STATE.notice = { type:'success', text:'Your reservation has been cancelled.' };
+    await refreshCore();
+    await render();
+  },
+
+  'do-claim': async (form) => {
+    const eventDate  = form.dataset.eventDate;
+    const eventLabel = form.dataset.eventLabel;
+
+    const claimed = await supaFetch('rpc/claim_waitlist_by_token', { method:'POST', body:{ p_token: STATE.claimToken } });
+    invalidateReserveStats();
+    if (!claimed) {
+      STATE.notice = { type:'error', text:'Sorry — the seat was just taken, or this link is no longer valid.' };
+      await render(); return;
+    }
+
+    await sendEmail(
+      claimed.email,
+      'Your seat is confirmed — Café Gestalt ' + fmtDate(eventDate),
+      emailWaitlistConfirm(claimed.name, fmtDate(eventDate), form.dataset.eventTime, eventLabel, SITE_URL + '/#cancel?token=' + claimed.cancel_token)
+    );
+    STATE.notice = { type:'success', text:"You're booked! Check your email for confirmation." };
+    STATE.claimToken = null;
+    STATE.view = 'home';
+    await render();
+  },
+
+  'do-decline-waitlist': async (form) => {
+    const eventId    = form.dataset.eventId;
+    const eventDate  = form.dataset.eventDate;
+    const eventLabel = form.dataset.eventLabel;
+    const declined = await supaFetch('rpc/decline_waitlist_by_token', { method:'POST', body:{ p_token: STATE.declineToken } });
+    if (declined) await advanceWaitlist(eventId, eventDate, eventLabel);
+    invalidateReserveStats();
+    STATE.declineToken = null;
+    STATE.view = 'home';
+    STATE.notice = { type:'success', text:"Thanks for letting us know — we've offered the seat to the next person on the waitlist." };
+    await render();
+  },
+
+  talk: async (form, fd) => {
+    const valid = validateForm(form, {
+      name:        { required: 'Please enter your name.' },
+      email:       { required: 'Please enter your email.', email: 'Please enter a valid email address.' },
+      topic:       { required: 'Please enter a topic or title for your talk.' },
+      description: { required: 'Please add a short description of your talk.' }
+    });
+    if (!valid) return;
+    const availableDates = [...TALK_PICKER.selectedDays].sort();
+    const submission = { name:fd.get('name'), email:fd.get('email'), topic:fd.get('topic'), description:fd.get('description'), availableDates, notes:fd.get('notes')||'', type:'talk' };
+    try {
+      await addTalk(submission);
+      await sendEmail(ADMIN_NOTIFY_EMAIL, 'New talk proposal — ' + submission.topic, emailNewSubmissionNotify(submission));
+      await sendEmail(submission.email, "We've got your talk proposal — Café Gestalt", emailTalkReceived(submission));
+      TALK_PICKER.openMonths.clear();
+      TALK_PICKER.selectedDays.clear();
+      TALK_DRAFT = { name:'', email:'', topic:'', description:'', notes:'' };
+      TALK_MODE = 'talk';
+      STATE.notice = { type:'success', text:"Thanks! We'll follow up to confirm a date." };
+      form.reset();
+    } catch (e) {
+      STATE.notice = { type:'error', text: e.message || 'Could not submit your talk proposal. Please try again.' };
+    }
+    await render();
+  },
+
+  theme: async (form, fd) => {
+    const valid = validateForm(form, {
+      name:        { required: 'Please enter your name.' },
+      email:       { required: 'Please enter your email.', email: 'Please enter a valid email address.' },
+      topic:       { required: 'Please give your theme idea a title.' },
+      description: { required: 'Please add a short description of your idea.' }
+    });
+    if (!valid) return;
+    const submission = { name:fd.get('name'), email:fd.get('email'), topic:fd.get('topic'), description:fd.get('description'), availableDates:[], notes:fd.get('notes')||'', type:'theme' };
+    try {
+      await addTalk(submission);
+      await sendEmail(ADMIN_NOTIFY_EMAIL, 'New theme idea — ' + submission.topic, emailNewSubmissionNotify(submission));
+      await sendEmail(submission.email, "We've got your idea — Café Gestalt", emailTalkReceived(submission));
+      TALK_DRAFT = { name:'', email:'', topic:'', description:'', notes:'' };
+      TALK_MODE = 'talk';
+      STATE.notice = { type:'success', text:"Thanks for the idea! We'll be in touch." };
+      form.reset();
+    } catch (e) {
+      STATE.notice = { type:'error', text: e.message || 'Could not submit your idea. Please try again.' };
+    }
+    await render();
+  },
+
+  'set-passcode': async (form, fd) => {
+    try {
+      await adminSetPasscode(fd.get('passcode'));
+      STATE.adminUnlocked = true;
+      STATE.notice = { type:'success', text:'Passcode set. Welcome in.' };
+    } catch (e) {
+      STATE.notice = { type:'error', text:e.message };
+    }
+    await render();
+  },
+
+  'unlock-admin': async (form, fd) => {
+    try {
+      await adminUnlock(fd.get('passcode'));
+      STATE.adminUnlocked = true;
+      STATE.notice = null;
+    } catch (e) {
+      STATE.notice = { type:'error', text: e.message || 'Incorrect passcode.' };
+    }
+    await render();
+  },
+
+  'cafe-info': async (form, fd) => {
+    STATE.cafeInfo = { ...STATE.cafeInfo, name:fd.get('name'), tagline:fd.get('tagline'), about:fd.get('about'), hours:fd.get('hours'), how_it_works:fd.get('how_it_works')||'' };
+    await saveCafeInfo(STATE.cafeInfo);
+    STATE.notice = { type:'success', text:'Cafe info saved.' }; await render();
+  },
+
+  'reservation-settings': async (form) => {
+    STATE.cafeInfo.require_confirmation = form.querySelector('[name="requireConfirmation"]').checked;
+    await saveCafeInfo(STATE.cafeInfo);
+    STATE.notice = { type:'success', text:'Reservation setting saved.' }; await render();
+  },
+
+  'decline-talk-reason': async (form, fd) => {
+    const t = STATE.talks.find(x => x.id === form.dataset.id);
+    if (t) {
+      const reason = (fd.get('reason')||'').trim();
+      t.status = 'declined';
+      await updateTalk(t);
+      await sendEmail(t.email, 'About your ' + (t.submission_type === 'theme' ? 'idea' : 'talk') + ' — Café Gestalt', emailTalkDeclined(t.name, t.topic, t.submission_type, reason));
+      STATE.declineTalkModalFor = null;
+      STATE.notice = { type:'success', text:'Declined and submitter notified.' };
+    }
+    await render();
+  },
+
+  'create-event': async (form, fd) => {
+    try {
+      const created = await createEvent({ date:fd.get('date'), time:fd.get('time')||'', rsvpBy:fd.get('rsvpBy'), capacity:parseInt(fd.get('capacity'))||1, label:fd.get('label')||'', presenter:fd.get('presenter')||'', notes:fd.get('notes')||'', requireConfirmation: form.querySelector('[name="requireConfirmation"]').checked });
+      const fromTalkId = form.dataset.fromTalkId;
+      if (fromTalkId && created && created[0]) {
+        const t = STATE.talks.find(x => x.id === fromTalkId);
+        if (t) { t.assigned_event_id = created[0].id; await updateTalk(t); }
+      }
+      CREATE_EVENT_PREFILL = null;
+      STATE.events = await loadEvents();
+      invalidateReserveStats();
+      STATE.notice = { type:'success', text:'Session created.' };
+    } catch(err) {
+      STATE.notice = { type:'error', text:'Could not create session: ' + err.message };
+    }
+    await render();
+  },
+
+  'edit-event': async (form, fd) => {
+    try {
+      await updateEvent({ id:form.dataset.eventId, date:fd.get('date'), time:fd.get('time')||'', rsvpBy:fd.get('rsvpBy'), capacity:parseInt(fd.get('capacity'))||1, label:fd.get('label')||'', presenter:fd.get('presenter')||'', notes:fd.get('notes')||'', requireConfirmation: form.querySelector('[name="requireConfirmation"]').checked });
+      STATE.events = await loadEvents();
+      invalidateReserveStats();
+      STATE.openEditEventFor = null;
+      STATE.notice = { type:'success', text:'Session updated.' };
+    } catch(err) {
+      STATE.notice = { type:'error', text:'Could not update session: ' + err.message };
+    }
+    await render();
+  }
+};
+
+const SUBMITTING_FORMS = new WeakSet();
+document.addEventListener('submit', async (e) => {
+  const form = e.target.closest('form[data-form]');
+  if (!form) return;
+  e.preventDefault();
+  const handler = SUBMIT_HANDLERS[form.dataset.form];
+  if (!handler || SUBMITTING_FORMS.has(form)) return;
+  SUBMITTING_FORMS.add(form);
+  const submitButtons = form.querySelectorAll('button[type="submit"]');
+  submitButtons.forEach(b => { b.disabled = true; });
+  try {
+    await handler(form, new FormData(form));
+  } finally {
+    SUBMITTING_FORMS.delete(form);
+    submitButtons.forEach(b => { b.disabled = false; });
+  }
+});
+
+window.addEventListener('hashchange', async () => {
+  const hash = window.location.hash.replace('#','');
+  if (hash.startsWith('cancel?token=')) {
+    STATE.cancelToken = hash.replace('cancel?token=', '');
+    STATE.view = 'cancel';
+  } else if (hash.startsWith('claim?token=')) {
+    STATE.claimToken = hash.replace('claim?token=', '');
+    STATE.view = 'claim';
+  } else if (hash.startsWith('decline?token=')) {
+    STATE.declineToken = hash.replace('decline?token=', '');
+    STATE.view = 'declineWaitlist';
+  } else {
+    STATE.view = hash || 'home';
+  }
+  if (STATE.view !== 'reserve' && STATE.view !== 'reserveForm') STATE.openReserveFormFor = null;
+  if (STATE.view === 'reserve') invalidateReserveStats();
+  await render();
+});
+
+(async function init() {
+  const hash = window.location.hash.replace('#','');
+
+  if (hash.startsWith('cancel?token=')) {
+    STATE.cancelToken = hash.replace('cancel?token=', '');
+    STATE.view = 'cancel';
+  } else if (hash.startsWith('claim?token=')) {
+    STATE.claimToken = hash.replace('claim?token=', '');
+    STATE.view = 'claim';
+  } else if (hash.startsWith('decline?token=')) {
+    STATE.declineToken = hash.replace('decline?token=', '');
+    STATE.view = 'declineWaitlist';
+  } else {
+    STATE.view = hash || 'home';
+  }
+
+  await render();
+})();
+</script>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Café Gestalt</title>
+<script>
+if (location.protocol === 'http:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+  location.replace('https://' + location.host + location.pathname + location.search + location.hash);
+}
+</script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Train+One&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=IBM+Plex+Mono:wght@400;500;600&family=Source+Sans+3:wght@400;600&family=Source+Code+Pro:wght@400;500;600&display=swap');
+
+
+:root{
+  --ink:#0F2E20;
+  --paper:#E4D9C0;
+  --paper-dark:#D5C9A8;
+  --paper-light:#F0EAD8;
+  --espresso:#1A553D;
+  --ochre:#F0EAD8;
+  --ochre-dark:#7A4F4A;
+  --sage:#3D7A5A;
+  --brick:#7A4F4A;
+  --line:rgba(15,46,32,0.18);
+  --line-strong:rgba(15,46,32,0.35);
+  --page-inset:20px;
+}
+@media(max-width:1000px){
+  :root{--page-inset:20vw;}
+}
+@media(max-width:600px){
+  :root{--page-inset:10vw;}
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;overflow-x:hidden;}
+body{background-color:#1b1b13;color:#f0ead8;font-family:'Source Serif 4',Georgia,serif;line-height:1.5;-webkit-font-smoothing:antialiased;}
+img,svg{display:block;}
+a{color:inherit;}
+button{font-family:inherit;cursor:pointer;}
+input,select,textarea{font-family:inherit;font-size:1rem;}
+.mono{font-family:'IBM Plex Mono',monospace;}
+
+#app{max-width:900px;margin:0 auto;padding:clamp(28px,4vw,48px) 20px 80px;}
+#app.home-active{padding:0;}
+
+.cup-row{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;}
+.cup-icon{width:22px;height:22px;overflow:visible;flex:none;}
+.cup-body{fill:rgba(228,217,192,.15);stroke:var(--paper-dark);stroke-width:2.2;stroke-linejoin:round;}
+.cup-icon.is-filled .cup-body{fill:var(--ochre);stroke:var(--paper-light);opacity:1;}
+.cup-handle,.cup-base{fill:none;stroke:var(--paper-dark);stroke-width:2.2;stroke-linecap:round;}
+.cup-icon.is-filled .cup-handle,.cup-icon.is-filled .cup-base{stroke:var(--paper-light);opacity:1;}
+.fill-bar{height:10px;border:1px solid var(--espresso);border-radius:2px;overflow:hidden;width:180px;background:var(--paper);}
+.fill-bar-inner{height:100%;background:var(--ochre);}
+
+.badge{display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:.72rem;padding:3px 8px;border-radius:3px;letter-spacing:.04em;text-transform:uppercase;}
+.badge-pending{background:#c9974f;color:#1b1b13;}
+.badge-approved{background:#6fae82;color:#1b1b13;}
+.badge-declined{background:#c98f82;color:#1b1b13;}
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:1000;padding:20px;}
+.modal-box{background:#2f2f25;border:1px solid #f0ead8;border-radius:12px;padding:24px;max-width:440px;width:100%;}
+
+.btn{display:inline-block;background:var(--espresso);color:var(--paper-light);border:none;padding:10px 16px;border-radius:4px;font-family:'IBM Plex Mono',monospace;font-size:.85rem;font-weight:600;letter-spacing:.02em;}
+.btn:hover{background:var(--ink);}
+.btn:disabled{background:var(--line-strong);color:var(--paper);cursor:not-allowed;}
+.btn-outline{background:none;border:1px solid var(--espresso);color:var(--espresso);}
+.btn-outline:hover{background:var(--espresso);color:var(--paper-light);}
+.btn-small{padding:6px 10px;font-size:.75rem;}
+.btn-danger{background:none;border:1px solid var(--brick);color:var(--brick);}
+.btn-danger:hover{background:var(--brick);color:#fff;}
+
+.field{margin-bottom:14px;}
+.field label{display:block;font-family:'IBM Plex Mono',monospace;font-size:.78rem;letter-spacing:.05em;text-transform:uppercase;color:var(--espresso);opacity:.8;margin-bottom:5px;}
+.field input,.field select,.field textarea{width:100%;min-width:0;box-sizing:border-box;padding:9px 11px;border:1px solid var(--line-strong);border-radius:4px;background:var(--paper-light);color:var(--espresso);}
+.form-grid-2col{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;}
+@media(max-width:480px){.form-grid-2col{grid-template-columns:minmax(0,1fr);}}
+.field textarea{min-height:80px;resize:vertical;}
+.field input::placeholder,.field textarea::placeholder{color:var(--ochre-dark);opacity:1;}
+input[type="date"]::-webkit-calendar-picker-indicator{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23F0EAD8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cline x1='16' y1='3' x2='16' y2='7'/%3E%3Cline x1='8' y1='3' x2='8' y2='7'/%3E%3Cline x1='3' y1='10' x2='21' y2='10'/%3E%3C/svg%3E");background-repeat:no-repeat;background-size:contain;cursor:pointer;}
+input[type="password"]::-ms-reveal{filter:invert(93%) sepia(9%) saturate(340%) hue-rotate(319deg) brightness(101%) contrast(96%);}
+.field-hint{font-size:.8rem;opacity:.65;margin-top:4px;}
+.field-error{font-size:.8rem;color:var(--brick);margin-top:4px;font-family:'IBM Plex Mono',monospace;}
+.field input.invalid,.field select.invalid,.field textarea.invalid{border-color:var(--brick);}
+.notice{padding:12px 14px;border-radius:4px;margin-bottom:16px;font-size:.92rem;}
+.notice-success{background:rgba(95,111,78,.15);border:1px solid var(--sage);color:#6FAE82;}
+.notice-error{background:rgba(156,74,52,.12);border:1px solid var(--brick);color:#e0a898;}
+.table-scroll{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+table.admin-table{width:100%;border-collapse:collapse;margin-top:10px;font-size:.9rem;}
+.table-scroll table.admin-table{min-width:600px;margin-top:0;}
+table.admin-table th,table.admin-table td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle;}
+table.admin-table th{font-family:'IBM Plex Mono',monospace;font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;opacity:.7;}
+table.admin-table.admin-table-dark{color:#f0ead8;}
+table.admin-table.admin-table-dark th,table.admin-table.admin-table-dark td{border-bottom-color:rgba(240,234,216,.25);}
+.loading-line{font-family:'IBM Plex Mono',monospace;opacity:.6;padding:40px 0;text-align:center;}
+
+.home-view{background:#1b1b13;color:#f0ead8;width:auto;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);padding:0 0 56px;}
+.home-hero{position:relative;width:100%;background:url('hero-cups.jpg') 0% 32%/137.5% auto no-repeat;padding:20px clamp(20px,5vw,80px) 56px;aspect-ratio:1440/900;min-height:320px;max-height:max(900px,65vh);display:flex;flex-direction:column;box-sizing:border-box;}
+.home-nav{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.home-brand{font-family:'Train One',sans-serif;font-size:clamp(1.1rem,2.2vw,2rem);letter-spacing:.04em;text-transform:uppercase;color:#0f2e20;cursor:pointer;}
+.home-nav--flat .home-brand{color:#f0ead8;}
+.home-nav-links{display:flex;gap:24px;flex-wrap:wrap;}
+.home-nav-links button{background:none;border:none;color:#f0ead8;font-family:'Source Serif 4',serif;font-size:clamp(.85rem,1.65vw,1.5rem);padding:8px 12px;border-radius:6px;opacity:.92;text-shadow:0 1px 3px rgba(0,0,0,.35);}
+.home-nav-links button:hover{background:rgba(240,234,216,.18);opacity:1;}
+.home-hamburger{display:none;background:none;border:none;padding:8px;cursor:pointer;color:#f0ead8;filter:drop-shadow(0 1px 3px rgba(0,0,0,.35));}
+.home-hamburger svg{width:26px;height:26px;display:block;}
+.home-hamburger .ham-icon-close{display:none;}
+.home-hamburger.is-open .ham-icon-open{display:none;}
+.home-hamburger.is-open .ham-icon-close{display:block;}
+@media(max-width:1000px){
+  .home-hamburger{display:block;}
+  .home-nav-links{display:none;position:absolute;top:100%;right:0;margin-top:8px;flex-direction:column;flex-wrap:nowrap;background:#1b1b13;border:1px solid rgba(240,234,216,.25);border-radius:8px;padding:6px;min-width:200px;z-index:20;gap:2px;}
+  .home-nav-links.is-open{display:flex;}
+  .home-nav-links button{width:100%;text-align:left;}
+}
+.home-hero-tagline{position:absolute;left:11%;top:47%;font-family:'Source Serif 4',serif;font-size:clamp(1.1rem,2.2vw,2rem);line-height:1.25;color:#1b1b13;white-space:nowrap;text-shadow:0 .5px 1.5px rgba(0,0,0,.35);}
+.home-hero-tagline .tagline-line{display:block;}
+@media(max-width:900px){
+  .home-hero-tagline{font-size:clamp(.8rem,3.2vw,1.4rem);}
+}
+@media(max-width:640px){
+  .home-hero-tagline{
+    left:0;
+    right:0;
+    width:100%;
+    box-sizing:border-box;
+    top:50%;
+    transform:translateY(-50%);
+    font-size:clamp(.75rem,3.8vw,1.05rem);
+    color:#f0ead8;
+    background:rgba(27,27,19,.25);
+    backdrop-filter:blur(6px);
+    -webkit-backdrop-filter:blur(6px);
+    padding:10px clamp(20px,5vw,80px);
+  }
+  .home-hero-tagline .tagline-line{display:inline;}
+}
+.home-sub{font-family:'Source Sans 3',sans-serif;font-size:1.25rem;width:calc(100% - (var(--page-inset) * 2));max-width:950px;margin:80px auto 0;}
+.home-grid{display:flex;gap:40px;flex-wrap:wrap;justify-content:space-between;width:calc(100% - (var(--page-inset) * 2));max-width:950px;margin:80px auto 0;}
+.home-col{flex:1 1 300px;min-width:260px;display:flex;flex-direction:column;justify-content:space-between;gap:18px;}
+.home-eyebrow{font-family:'Source Code Pro',monospace;font-size:.95rem;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px;display:inline-block;}
+.home-session-card{border:1px solid #f0ead8;border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:14px;width:100%;}
+.session-card-header{display:flex;gap:18px;align-items:stretch;}
+.home-session-date{font-family:'Source Serif 4',serif;font-size:clamp(1.05rem,4.5vw,1.4rem);text-align:right;flex-shrink:0;line-height:1.15;white-space:nowrap;display:flex;flex-direction:column;justify-content:flex-start;gap:4px;}
+.session-doors-time{font-family:'Source Sans 3',sans-serif;font-size:clamp(.75rem,3.6vw,1rem);}
+.session-title-col{display:flex;flex-direction:column;justify-content:flex-start;gap:4px;flex:1;min-width:0;}
+.home-session-title{font-family:'Source Serif 4',serif;font-size:clamp(1.05rem,4.5vw,1.4rem);line-height:1.15;min-height:2.3em;display:flex;flex-direction:column;justify-content:flex-end;}
+.session-presenter{font-family:'Source Serif 4',serif;font-size:.95rem;opacity:.8;position:relative;top:-3px;}
+.home-session-notes{font-family:'Source Serif 4',serif;font-size:.95rem;opacity:.85;white-space:pre-line;text-align:left;}
+.session-card-footer{display:flex;flex-direction:column;align-items:flex-end;gap:8px;container-type:inline-size;}
+.home-session-meta{font-family:'Source Sans 3',sans-serif;font-size:.9rem;display:flex;gap:8px;flex-wrap:wrap;row-gap:2px;opacity:.9;justify-content:flex-end;}
+.home-session-meta span{white-space:normal;}
+@container (max-width: 360px) {
+  .home-session-meta{flex-direction:column;align-items:flex-end;gap:2px;}
+  .home-session-meta .meta-dot{display:none;}
+  .home-session-meta span{white-space:normal;width:100%;text-align:right;}
+}
+.home-btn{display:inline-block;align-self:flex-end;background:#e4d9c0;color:#1b1b13;border:none;padding:8px 14px;border-radius:6px;font-family:'Source Serif 4',serif;font-size:.95rem;cursor:pointer;}
+.home-btn:hover{background:#f0ead8;}
+.home-btn:disabled{opacity:.6;cursor:wait;}
+.home-btn-outline{display:inline-block;background:none;border:2px solid #f0ead8;color:#f0ead8;padding:6px 13px;border-radius:6px;font-family:'Source Serif 4',serif;font-size:.95rem;cursor:pointer;}
+.home-btn-outline:hover{background:rgba(240,234,216,.12);}
+.home-btn-danger{display:inline-block;background:none;border:1px solid #e0a898;color:#e0a898;padding:8px 14px;border-radius:6px;font-family:'Source Serif 4',serif;font-size:.95rem;cursor:pointer;}
+.home-btn-danger:hover{background:rgba(224,168,152,.12);}
+.home-session-note{font-family:'IBM Plex Mono',monospace;font-size:.8rem;opacity:.75;}
+.home-propose-copy{font-family:'Source Serif 4',serif;font-size:1.05rem;line-height:1.5;margin:0;}
+.home-propose-actions{display:flex;justify-content:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:16px;}
+.form-actions-right{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:8px;}
+.button-row{display:flex;gap:10px;flex-wrap:wrap;}
+@media(max-width:480px){
+  .button-row{flex-direction:column;}
+  .button-row .home-btn,.button-row .home-btn-outline,.button-row .home-btn-danger{width:100%;text-align:center;box-sizing:border-box;}
+}
+.home-how{display:flex;flex-wrap:wrap;width:calc(100% - (var(--page-inset) * 2));max-width:950px;margin:112px auto 0;border-radius:24px;overflow:hidden;}
+.home-how-img{flex:1 1 300px;min-height:300px;background:url('coffee-overhead.png') center/cover no-repeat;}
+.home-how-copy{flex:1 1 300px;background:#2f2f25;padding:32px;display:flex;flex-direction:column;gap:18px;justify-content:center;}
+.home-how-copy p{font-family:'Source Serif 4',serif;font-size:1rem;line-height:1.6;margin:0 0 14px;}
+.home-how-copy p:last-child{margin:0;}
+.home-footer{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;text-align:center;width:calc(100% - (var(--page-inset) * 2));max-width:950px;margin:80px auto 0;font-family:'Source Code Pro',monospace;font-size:.85rem;}
+.home-footer .dotted{text-decoration:underline dotted;text-underline-offset:3px;}
+@media(max-width:640px){
+  .home-footer{flex-direction:column;gap:8px;}
+  .home-footer .footer-dot{display:none;}
+}
+@media(max-width:640px){.home-hero{padding:16px 16px 40px;}}
+.home-nav-links button.is-active{text-decoration:underline dotted;text-underline-offset:3px;}
+
+.sess-header{padding:20px clamp(20px,5vw,80px) 0;}
+.sess-title{font-family:'Source Serif 4',serif;font-weight:400;font-size:clamp(1.4rem,3vw,2rem);color:#f0ead8;text-align:center;width:calc(100% - (var(--page-inset) * 2));max-width:950px;margin:40px auto 0;}
+.sess-next{display:flex;flex-wrap:wrap;width:calc(100% - (var(--page-inset) * 2));max-width:950px;margin:56px auto 0;border-radius:24px;overflow:hidden;}
+.sess-next-img{flex:1 1 40%;min-height:300px;background:url('session-photo.jpg') center/cover no-repeat;}
+.sess-next-copy{flex:1 1 60%;background:#2f2f25;padding:clamp(16px,5vw,32px);display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.sess-next-inner{display:flex;flex-direction:column;gap:24px;width:100%;max-width:440px;}
+@media(max-width:1000px){
+  .reserve-view{position:relative;z-index:0;}
+  .reserve-view::before{content:'';position:absolute;inset:0;background:url('Gestalt group.webp') center/cover no-repeat;opacity:.2;pointer-events:none;z-index:-1;}
+  .sess-next-img{display:none;}
+  .sess-next-copy{flex:1 1 100%;}
+  .sess-next{width:calc(100% - 40px);}
+  .sess-next-inner{max-width:600px;}
+}
+.sess-list{width:calc(100% - (var(--page-inset) * 2));max-width:950px;margin:40px auto 0;display:flex;flex-direction:column;gap:16px;}
+.sess-row{background:#2f2f25;border:1px solid #f0ead8;border-radius:12px;padding:20px clamp(16px,3vw,40px);color:#f0ead8;}
+.sess-row-top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;}
+.sess-row-info{display:flex;align-items:center;gap:24px;flex-wrap:wrap;}
+.sess-row-action{display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+.sess-row-date,.sess-row-name{font-family:'Source Serif 4',serif;font-size:1.2rem;color:#f0ead8;}
+.sess-row-seats{font-family:'Source Sans 3',sans-serif;font-size:.95rem;color:#f0ead8;opacity:.9;}
+.sess-empty{font-family:'Source Sans 3',sans-serif;color:#f0ead8;opacity:.85;width:calc(100% - (var(--page-inset) * 2));max-width:950px;margin:40px auto 0;}
+.sess-form-wrap{width:calc(100% - (var(--page-inset) * 2));max-width:440px;margin:32px auto 0;display:flex;flex-direction:column;gap:24px;}
+.sess-form-note{font-family:'Source Sans 3',sans-serif;color:#f0ead8;opacity:.85;}
+.sess-form-header{display:flex;align-items:center;gap:12px;width:calc(100% - (var(--page-inset) * 2));max-width:440px;margin:40px auto 0;}
+.sess-form-header .sess-title{margin:0;text-align:left;width:auto;max-width:none;flex:1;}
+.sess-back-btn{background:none;border:none;color:#f0ead8;cursor:pointer;padding:4px;margin:0;display:flex;align-items:center;justify-content:center;flex-shrink:0;opacity:.85;}
+.sess-back-btn:hover{opacity:1;}
+.sess-back-btn svg{width:24px;height:24px;}
+
+.talk-panel{width:calc(100% - (var(--page-inset) * 2));max-width:640px;margin:40px auto 0;}
+.talk-tabs{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px;}
+.talk-panel .form-panel-dark{margin-top:0;}
+.form-panel-dark{background:#1b1b13;border:1px dashed rgba(240,234,216,.3);border-radius:6px;padding:18px;margin-top:16px;color:#f0ead8;}
+.form-panel-dark p{color:#f0ead8;}
+.form-panel-dark .field label{color:#f0ead8;opacity:.8;font-family:'IBM Plex Mono',monospace;font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px;display:block;}
+.form-panel-dark .field input,.form-panel-dark .field select,.form-panel-dark .field textarea{background:#2f2f25;color:#f0ead8;border:1px solid rgba(240,234,216,.35);border-radius:4px;padding:9px 11px;width:100%;min-width:0;box-sizing:border-box;font-family:'Source Sans 3',sans-serif;}
+.form-panel-dark .field textarea{min-height:80px;resize:vertical;}
+.form-panel-dark .field input::placeholder,.form-panel-dark .field textarea::placeholder{color:var(--paper-dark);opacity:1;}
+.form-panel-dark .field-hint{font-size:.8rem;opacity:.65;margin-top:4px;}
+.form-panel-dark .field-error{font-size:.8rem;color:#e0a898;margin-top:4px;font-family:'IBM Plex Mono',monospace;}
+.form-panel-dark .field input.invalid,.form-panel-dark .field select.invalid,.form-panel-dark .field textarea.invalid{border-color:#e0a898;}
+
+.about-wrap{width:calc(100% - (var(--page-inset) * 2));max-width:1120px;margin:168px auto 0;}
+.about-wrap.about-ai{margin-top:80px;}
+.about-intro{font-family:'Source Serif 4',serif;font-weight:400;font-size:1.7rem;margin:0 0 40px;}
+.about-ai .about-intro{margin-bottom:20px;}
+.about-ai-text{font-family:'Source Serif 4',serif;font-size:1.05rem;line-height:1.65;opacity:.9;margin:0 0 16px;}
+.about-ai-text:last-child{margin:0;}
+.about-grid{display:flex;align-items:stretch;gap:48px;flex-wrap:wrap;}
+.about-col{flex:1 1 280px;min-width:240px;display:flex;flex-direction:column;gap:14px;}
+.about-col-head{display:flex;align-items:center;gap:12px;}
+.about-col-head h2{font-family:'Source Serif 4',serif;font-weight:400;font-size:1.3rem;margin:0;}
+.about-col p{font-family:'Source Serif 4',serif;font-size:1.05rem;line-height:1.6;opacity:.85;margin:0;}
+.about-col .home-btn{width:100%;text-align:center;margin-top:auto;}
+.about-icon{width:32px;height:32px;display:flex;align-items:center;justify-content:center;flex:none;}
+.about-photo{width:100%;min-height:260px;aspect-ratio:1440/678;background:url('about-shelf.jpg') center 70%/cover no-repeat;margin-top:90px;}
+@media(max-width:1000px){
+  .about-grid{flex-direction:column;}
+  .about-col{flex:none;width:100%;max-width:480px;margin:0 auto;}
+}
+@media(max-width:640px){
+  .about-wrap{margin-top:96px;}
+  .about-wrap.about-ai{margin-top:48px;}
+  .about-photo{margin-top:48px;}
+}
+</style>
+</head>
+<body>
+
+<div id="app" class="home-active"><div class="loading-line">Page is brewing…</div></div>
+
+<script>
+const SUPA_URL = 'https://lhiquhhpiofcjlnrhiif.supabase.co';
+const SUPA_KEY = 'sb_publishable_LjqgeRMTPkd3z07rOPMVoQ_O-O4juOj';
+
+const PROXY_URL = 'https://cafe-gestalt-api-o5fr.vercel.app/api/send-email';
+const SITE_URL  = 'https://cafegestalt.com';
+const ADMIN_NOTIFY_EMAIL = 'patiencem.stewart@gmail.com';
+
+const ADMIN_LOGIN_URL = 'https://cafe-gestalt-api-o5fr.vercel.app/api/admin-login';
+const ADMIN_WRITE_URL = 'https://cafe-gestalt-api-o5fr.vercel.app/api/admin-write';
+const PUBLIC_SUBMIT_URL = 'https://cafe-gestalt-api-o5fr.vercel.app/api/public-submit';
+let ADMIN_TOKEN = null;
+
+async function friendlyFetch(url, opts) {
+  try {
+    return await fetch(url, opts);
+  } catch (e) {
+    throw new Error('Could not reach the server — check your connection and try again.');
+  }
+}
+
+async function publicSubmit(action, payload) {
+  const res = await friendlyFetch(PUBLIC_SUBMIT_URL, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action, payload })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Request failed');
+  return data.result;
+}
+
+async function adminLoginRequest(body) {
+  const res = await friendlyFetch(ADMIN_LOGIN_URL, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Admin login failed');
+  return data;
+}
+async function adminPasscodeStatus() {
+  return (await adminLoginRequest({ action: 'status' })).hasPasscode;
+}
+async function adminSetPasscode(passcode) {
+  ADMIN_TOKEN = (await adminLoginRequest({ action: 'set', passcode })).token;
+}
+async function adminUnlock(passcode) {
+  ADMIN_TOKEN = (await adminLoginRequest({ action: 'unlock', passcode })).token;
+}
+async function adminWrite(action, payload) {
+  const res = await friendlyFetch(ADMIN_WRITE_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + ADMIN_TOKEN },
+    body: JSON.stringify({ action, payload })
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Admin action failed');
+  return data.result;
+}
+
+async function sendEmail(to, subject, htmlBody) {
+  try {
+    const res = await fetch(PROXY_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ to, subject, html: htmlBody })
+    });
+    if (!res.ok) console.error('Email send failed:', await res.text());
+  } catch(e) {
+    console.error('Email proxy error:', e);
+  }
+}
+
+function hoursUntil(isoDate) {
+  const event = new Date(isoDate + 'T00:00:00');
+  return (event - Date.now()) / 36e5;
+}
+
+const CAFE_ADDRESS = 'Kraatarinraitti 6 B12, Tampere';
+const EMAIL_IMG_BASE = 'https://cafegestalt.com/email/';
+const EMAIL_FONT_BODY = "Bitter, Georgia, 'Times New Roman', serif";
+const EMAIL_FONT_DISPLAY = "'Abril Fatface', 'Times New Roman', serif";
+
+function emailAddressBlock() {
+  return `
+    <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" bgcolor="#670d0f" class="eg-brick" style="background-color:#670d0f;border-radius:24px;margin:28px 0;">
+      <tr><td align="center" style="padding:24px 20px;">
+        <h2 class="eg-white eg-h2" style="margin:0;color:#ffffff;font-family:${EMAIL_FONT_DISPLAY};font-size:32px;font-weight:400;line-height:1.2;text-align:center;">Come find us</h2>
+        <p class="eg-white" style="margin:20px 0 0;color:#ffffff;font-family:${EMAIL_FONT_BODY};font-size:16px;line-height:1.5;text-align:center;">${CAFE_ADDRESS}</p>
+      </td></tr>
+    </table>`;
+}
+
+function emailSmallPrint(text) {
+  return `<p class="eg-muted" style="font-size:14px;color:#55574c;">${text}</p>`;
+}
+
+function emailButtonHtml(url, label, outline) {
+  const href = escapeHtml(url);
+  const width = label.length * 13 + 80;
+  const vml = outline
+    ? `<v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${href}" style="height:76px;width:${width}px;v-text-anchor:middle;" arcsize="50%" filled="f" strokecolor="#0f2e20" strokeweight="2px"><w:anchorlock/><center style="color:#0f2e20;font-family:'Times New Roman', serif;font-size:24px;">${label}</center></v:roundrect>`
+    : `<v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${href}" style="height:76px;width:${width}px;v-text-anchor:middle;" arcsize="50%" fillcolor="#01332d" stroke="f"><w:anchorlock/><center style="color:#ffffff;font-family:'Times New Roman', serif;font-size:24px;">${label}</center></v:roundrect>`;
+  const linkStyle = outline
+    ? `display:inline-block;background-color:transparent;color:#0f2e20;border:2px solid #0f2e20;border-bottom-width:6px;border-radius:60px;padding:18px 36px 14px;font-family:${EMAIL_FONT_DISPLAY};font-size:24px;line-height:36px;text-decoration:none;`
+    : `display:inline-block;background-color:#01332d;color:#ffffff;border-radius:60px;padding:20px 38px;font-family:${EMAIL_FONT_DISPLAY};font-size:24px;line-height:36px;text-decoration:none;`;
+  const textClass = outline ? 'eg-ink eg-btn-text' : 'eg-white eg-btn-text';
+  return `
+    <table role="presentation" border="0" cellpadding="0" cellspacing="0" align="center" style="margin:24px auto;">
+      <tr><td align="center">
+        <!--[if mso]>${vml}<![endif]-->
+        <!--[if !mso]><!--><a href="${href}" target="_blank" class="${outline ? '' : 'eg-btn'}" style="${linkStyle}"><span class="${textClass}" style="color:${outline ? '#0f2e20' : '#ffffff'};">${label}</span></a><!--<![endif]-->
+      </td></tr>
+    </table>`;
+}
+
+function emailShell(heading, subtitle, bodyHtml) {
+  return `<!DOCTYPE html>
+<html lang="en" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light only">
+<meta name="supported-color-schemes" content="light only">
+<!--[if mso]><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch><o:AllowPNG/></o:OfficeDocumentSettings></xml><![endif]-->
+<!--[if !mso]><!--><link href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Bitter:wght@400;700&display=swap" rel="stylesheet" type="text/css"><!--<![endif]-->
+<style>
+  :root { color-scheme: light only; supported-color-schemes: light only; }
+  body { margin:0; padding:0; }
+  a[x-apple-data-detectors] { color:inherit !important; text-decoration:inherit !important; }
+  [data-ogsb] .eg-bg { background-color:#f8f9f4 !important; }
+  [data-ogsb] .eg-brick { background-color:#670d0f !important; }
+  [data-ogsb] .eg-btn { background-color:#01332d !important; }
+  [data-ogsc] .eg-ink { color:#0f2e20 !important; }
+  [data-ogsc] .eg-text { color:#1b1b13 !important; }
+  [data-ogsc] .eg-muted { color:#55574c !important; }
+  [data-ogsc] .eg-white { color:#ffffff !important; }
+  @media (max-width:560px) {
+    .eg-wrap { width:100% !important; }
+    .eg-pad { padding-left:16px !important; padding-right:16px !important; }
+    .eg-h1 { font-size:40px !important; }
+    .eg-h2 { font-size:24px !important; }
+    .eg-btn-text { font-family:Georgia, 'Times New Roman', serif !important; font-size:18px !important; line-height:27px !important; }
+  }
+</style>
+</head>
+<body class="eg-bg" style="margin:0;padding:0;background-color:#f8f9f4;-webkit-text-size-adjust:none;text-size-adjust:none;">
+<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" bgcolor="#f8f9f4" class="eg-bg" style="background-color:#f8f9f4;">
+  <tr><td align="center" style="padding:0 10px;">
+    <table role="presentation" width="540" border="0" cellpadding="0" cellspacing="0" class="eg-wrap" style="width:540px;max-width:540px;margin:0 auto;">
+      <tr><td align="center" style="padding:25px 0 0;">
         <img src="${EMAIL_IMG_BASE}logo.png" width="108" alt="" style="display:block;width:108px;max-width:100%;height:auto;border:0;">
       </td></tr>
       <tr><td align="center" style="padding:8px 0 0;">
